@@ -1,0 +1,61 @@
+# Nexus Kernel DZI1 source trial
+
+**Experimental, do not flash.** The device target is the Exynos 1330 Galaxy M14 5G
+SM-M146B, codename m14x, with M146BXXSFDZI1 firmware. The release configuration
+is independent of Run130. It does not use the Run130 SUSFS, DroidSpaces, BBG,
+or optimization patches. The Run130 workflow choices retain their existing
+features and baseline source pin.
+
+## Inputs
+
+* [DZI1 r2 recipe and installer](https://github.com/jaf1887/ReCoreUI-Nexus-M14-5G/tree/88b5cbae832b7299eaeea0724c3ba602a0864560)
+  and [reviewed development ZIP](https://github.com/jaf1887/ReCoreUI-Nexus-M14-5G/releases/tag/nexus-manager-35307-m14x-dzi1-r2).
+  ZIP SHA-256 `1675bd5e4311b6bfbba7937f951a79178632b400457b5582e3e5865095b521a3`.
+  Its embedded configuration SHA-256 is
+  `492624394d6be7a05fd3b8eaf9798e069d9b21d476386522d24e620c3b3e1965`.
+  The old Image identifies 239e1e88@ReSukiSU. It cannot satisfy the new identity check.
+* [Samsung kernel tree](https://github.com/devhunter1/android_kernel_samsung_s5e8535/tree/906601a25962356b037817ed5deaa483b44b9233)
+  and [BakaSU tree](https://github.com/Baka-SU/BakaSU/tree/dca70aefe5dc9e3abc09f2998ac643ffc83fd60f)
+  from [manager run 48304846502](https://github.com/Baka-SU/BakaSU/actions/runs/48304846502).
+  The run's Manager-release archive contains five v4.2.0-rc3 build 35307 APKs.
+  The upstream tag was unavailable during review. Kbuild can report a v4.1.0
+  fallback. Check the embedded commit and project name before interpreting it.
+* The five independent Nexus Manager builds matched their published hashes.
+  Their DEX files, native libraries, assets and decoded manifest elements and
+  attributes matched the corresponding original builds. They use a separate
+  signing key. Kernel authentication remains unverified. No signer check is
+  removed or bypassed. Keep an existing working manager and recovery route.
+* [AnyKernel3](https://github.com/osm0sis/AnyKernel3/tree/41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1)
+  by osm0sis and contributors. Preserve the included LICENSE, upstream
+  copyrights and source obligations. See [licensing](LICENSING.md).
+
+## Validation
+
+Use the manual experimental workflow on the experimental branch and select
+`dzi1-35307`. It checks the Samsung source and integration diff, then resolves
+m14x_defconfig. The fingerprint in [dzi1.py](../scripts/dzi1.py) includes every
+effective r2 option except four compiler identification/version fields.
+The runner uses Ubuntu Clang 18 while the r2 build used Clang 23. A passing
+configuration comparison does not prove binary equivalence. A targeted
+object compile precedes the full Image, modules and device-tree build.
+
+The r2 Image had the same 7,946 built-in CRCs as Build #7. The trial compares
+all those CRCs against the linked Image and Module.symvers. It also compares
+the 298 Build #7 module contracts and 169 device-tree files. Historical DZI1
+checks used 297 stock modules. These inventories have different purposes.
+Revalidate stock driver loading on the exact target before any release decision.
+
+Use `python3 -B scripts/verify_artifact.py ARTIFACT_ZIP SHA256` with the
+original GitHub archive digest. A successful run and an independent offline
+check are both required for a candidate record in PROGRESS.json. For that
+record only, `python3 -B scripts/package_dzi1.py R2_ZIP ARTIFACT_ZIP NEW_FOLDER`
+produces a local development package with checksums. Do not commit archives
+or private data. No tool in this workflow installs to a phone.
+
+The installer retains the r2 checks for exact model, device, bootloader,
+unlocked state and stock boot, vendor_boot, init_boot and dtbo hashes.
+Any change to those partitions can stop installation. Never bypass a failed
+check. A ZIP passing offline checks can still cause data loss or boot failure.
+No physical boot, Kernel Flasher installation, manager authentication, charging,
+radio, thermal or recovery result follows from host tests. Follow the
+[hardware validation and rollback protocol](HARDWARE-TESTS.md).

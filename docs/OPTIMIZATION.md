@@ -6,7 +6,7 @@ All output is experimental and **not flashable**. The intended userspace is ReCo
 
 ## Experiment matrix
 
-Each dispatcher choice starts from Build #7. No profiles stack. Use Baseline as the control until device testing establishes a daily-driver candidate.
+The [DZI1 release trial](DZI1.md) is a separate build path. Each Run130 choice starts from Build #7. No profiles stack. Use Baseline as the control until device testing establishes a daily-driver candidate.
 
 | Choice | Isolated variable | Hypothesis and risk |
 |---|---|---|
@@ -20,7 +20,7 @@ Each dispatcher choice starts from Build #7. No profiles stack. Use Baseline as 
 | scheduler | Two Linux stable scheduler fixes | Avoid loss of long PELT intervals and stale schedutil limits on policy restart. No EMS replacement or change to task placement policy. |
 | debug-stack | Samsung debug driver only | Reduce crash-report stack use, preserve captured frames, and protect the first record boundary. Verify captured diagnostics without deliberately crashing a daily-use phone. |
 
-Every dispatch checks all config fragments independently with olddefconfig. Only the selected profile produces compiled artifacts. An unexpected setting stops the workflow. Scripts do not write runtime knobs.
+Every Run130 dispatch checks all config fragments independently with olddefconfig. Only the selected profile produces compiled artifacts. An unexpected setting stops the workflow. Scripts do not write runtime knobs.
 
 ## Reproduction and evidence
 
@@ -113,7 +113,7 @@ display label does not establish trust or successful authentication.
 ## Source audit and decisions
 
 * Samsung source [906601a](https://github.com/devhunter1/android_kernel_samsung_s5e8535/tree/906601a25962356b037817ed5deaa483b44b9233), m14x_defconfig. The four later lineage-24.0 commits reviewed through 3d087b1 touch DRM UAPI and Samsung input DTS. Do not import these without display and touch validation.
-* The [pinned BakaSU Kbuild](https://github.com/Baka-SU/BakaSU/blob/239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb/kernel/Kbuild) assigns REPO_NAME to ReSukiSU and substitutes it into the version string. This explains Build #7's ReSukiSU 35171 log despite the BakaSU remote. The manager version is a different identifier. Authentication and runtime compatibility are unverified. All active profiles retain the Build #7 BakaSU revision. Project24 patches, Baseband Guard, DroidSpaces and SUSFS pins are unchanged. No manager signature exception was added.
+* The [pinned BakaSU Kbuild](https://github.com/Baka-SU/BakaSU/blob/239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb/kernel/Kbuild) assigns REPO_NAME to ReSukiSU and substitutes it into the version string. This explains Build #7's ReSukiSU 35171 log despite the BakaSU remote. The manager version is a different identifier. Authentication and runtime compatibility are unverified. All Run130 profiles retain the Build #7 BakaSU revision. Project24 patches, Baseband Guard, DroidSpaces and SUSFS pins are unchanged. No manager signature exception was added.
 * Scheduler backports credit Hui Su, Linux stable [244f03c](https://github.com/gregkh/linux/commit/244f03c7d9743a1fe6e0c59a6f6c66af9e132801) and [e2669c1](https://github.com/gregkh/linux/commit/e2669c1f99a49c0bacb7a122b60705b6d2ece7d2). Preserve the u64 period count. Use explicit update_lock operations for this older tree matching the governor attribute writer. No new lock on the per-tick path.
 * Samsung Electronics' sec_debug_extra_info.c had four linker warnings at 2,080–2,128 bytes. Remove one redundant frequency buffer, use one byte per EHLD flag plus terminator, stream complete records to the per-reader seq_file, and keep register and stack formatting out of the trace caller's frame. Splitting frames does not guarantee a lower cumulative stack peak. Keep all 128 entries. Avoid indexing before the buffer on an oversized first record. Never allocate in the hard-lockup handler.
 * Preserve EMS, energy model, UCLAMP groups, schedutil, no-HZ idle, HALO, RCU offload support, Mali DVFS/runtime PM/QoS, watchdog, charging and thermal governors. Task migration, IRQ placement, touch/app boosts, GPU floors, bus QoS and SurfaceFlinger hints need per-cluster traces and Power HAL ownership data. Do not hard-code CPU masks or override Samsung services.

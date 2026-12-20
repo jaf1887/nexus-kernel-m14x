@@ -209,3 +209,20 @@ class Dzi1(unittest.TestCase):
         self.assertIn("- " + PROFILE, workflow)
         self.assertEqual(workflow.count("if: inputs.optimization_profile != '" + PROFILE + "'"), 4)
         self.assertIn("--disable KSU_SUSFS", recipe)
+
+
+class Packaging(unittest.TestCase):
+    def test_rejected_evidence(self):
+        from package_dzi1 import PROFILE, reviewed_image
+        for status in ("failure", "success"):
+            state = dict(profile=PROFILE, conclusion=status, offline_recheck="passed",
+                         artifact_sha256=sha(b"original" if status == "success" else b"bad"))
+            with self.assertRaises(ValueError):
+                reviewed_image(b"bad", state)
+
+    def test_unapproved_installer(self):
+        from package_dzi1 import assemble, installer
+        with self.assertRaises(ValueError):
+            installer(b"modified", b"old", b"new")
+        with self.assertRaises(ValueError):
+            assemble(b"wrong template", b"new")
