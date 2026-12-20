@@ -3,6 +3,19 @@ name: Nexus Kernel — Experimental Build
 # Manual only; never flashes a device and never creates a GitHub release.
 on:
   workflow_dispatch:
+    inputs:
+      optimization_profile:
+        description: 'Build #7 A/B experiment (raw artifacts only, do not flash)'
+        type: choice
+        required: true
+        default: balanced
+        options:
+          - baseline
+          - memory
+          - battery
+          - balanced
+          - zram-lz4
+          - storage-wbt
 
 permissions:
   contents: read
@@ -89,6 +102,105 @@ jobs:
           cp "$cfg" work/reports/resolved-nexus.config
           clang --version | head -n 1 > work/reports/compiler.txt
 
+      - name: Apply and verify Nexus optimization experiment
+        shell: bash
+        env:
+          PROFILE: ${{ inputs.optimization_profile || 'balanced' }}
+        run: |
+          set -euo pipefail
+          cfg="$GITHUB_WORKSPACE/out/.config"
+          baseline="$GITHUB_WORKSPACE/work/reports/baseline-nexus.config"
+          cp "$cfg" "$baseline"
+          printf '%s\n' "$PROFILE" > work/reports/optimization-profile.txt
+          # Build #7 baseline: preserve the vendor scheduler, GPU, thermal,
+          # UFS/F2FS, module ABI settings and existing security configuration.
+          for line in \
+            'CONFIG_LRU_GEN=y' 'CONFIG_PSI=y' 'CONFIG_ZRAM=m' \
+            'CONFIG_CRYPTO_LZ4=y' 'CONFIG_ZRAM_WRITEBACK=y' \
+            'CONFIG_SCHED_EMS=m' 'CONFIG_UCLAMP_TASK=y' \
+            'CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y' \
+            'CONFIG_MALI_EXYNOS_DVFS=y' 'CONFIG_THERMAL=y' \
+            'CONFIG_CPU_FREQ_THERMAL=y' 'CONFIG_SCHED_THERMAL_PRESSURE=y' \
+            'CONFIG_SCSI_UFS_EXYNOS=m' 'CONFIG_F2FS_FS=y' \
+            'CONFIG_MQ_IOSCHED_SSG=m' 'CONFIG_MODVERSIONS=y' \
+            'CONFIG_SECURITY_SELINUX=y' 'CONFIG_CFI_CLANG=y'; do
+            grep -qxF "$line" "$baseline" || { echo "Build #7 baseline mismatch: $line"; exit 3; }
+          done
+
+          enable_symbol() {
+            local symbol="$1"
+            # Reject an option absent from the actual pinned kernel tree.
+            git -C kernel-src grep -q -E "^config $symbol([[:space:]]|$)" -- '*Kconfig*' ||
+              { echo "Missing source Kconfig symbol: $symbol"; exit 3; }
+            kernel-src/scripts/config --file "$cfg" --enable "$symbol"
+          }
+          case "$PROFILE" in
+            baseline) ;;
+            memory) enable_symbol LRU_GEN_ENABLED ;;
+            battery) enable_symbol WQ_POWER_EFFICIENT_DEFAULT ;;
+            balanced)
+              enable_symbol LRU_GEN_ENABLED
+              enable_symbol WQ_POWER_EFFICIENT_DEFAULT
+              ;;
+            zram-lz4)
+              enable_symbol ZRAM_DEF_COMP_LZ4
+              kernel-src/scripts/config --file "$cfg" --disable ZRAM_DEF_COMP_LZORLE
+              ;;
+            storage-wbt)
+              # Isolate generic writeback-throttling from Samsung SSG experiments.
+              # No change to the selected I/O scheduler or on-disk filesystem.
+              enable_symbol BLK_WBT
+              enable_symbol BLK_WBT_MQ
+              ;;
+            *) echo "Unknown optimization profile: $PROFILE"; exit 3 ;;
+          esac
+          make -C kernel-src O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 olddefconfig
+          python3 kernel-src/scripts/diffconfig "$baseline" "$cfg" > work/reports/optimization-config-diff.txt
+          cat work/reports/optimization-config-diff.txt
+          # Enforce exactly the selected config delta; abort on hidden dependency
+          # drift, dropped options, or changes to vendor/thermal/security settings.
+          python3 - "$baseline" "$cfg" "$PROFILE" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          def read_config(path):
+              values = {}
+              for line in Path(path).read_text().splitlines():
+                  if line.startswith("CONFIG_") and "=" in line:
+                      key, value = line.split("=", 1)
+                      values[key] = value
+                  else:
+                      match = re.fullmatch(r"# (CONFIG_\w+) is not set", line)
+                      if match:
+                          values[match[1]] = "n"
+              return values
+
+          profiles = {
+              "baseline": {},
+              "memory": {"CONFIG_LRU_GEN_ENABLED": "y"},
+              "battery": {"CONFIG_WQ_POWER_EFFICIENT_DEFAULT": "y"},
+              "balanced": {"CONFIG_LRU_GEN_ENABLED": "y", "CONFIG_WQ_POWER_EFFICIENT_DEFAULT": "y"},
+              "zram-lz4": {"CONFIG_ZRAM_DEF_COMP_LZ4": "y",
+                           "CONFIG_ZRAM_DEF_COMP_LZORLE": "n",
+                           "CONFIG_ZRAM_DEF_COMP": '"lz4"'},
+              "storage-wbt": {"CONFIG_BLK_WBT": "y", "CONFIG_BLK_WBT_MQ": "y"},
+          }
+          before, after = map(read_config, sys.argv[1:3])
+          expected = profiles[sys.argv[3]]
+          for key, value in expected.items():
+              if after.get(key) != value:
+                  raise SystemExit(f"Optimization did not resolve: {key} expected {value}, got {after.get(key)}")
+          changes = {key for key in before.keys() | after.keys()
+                     if before.get(key, "n") != after.get(key, "n")}
+          unexpected = changes - expected.keys()
+          if unexpected:
+              raise SystemExit("Unexpected config changes: " + ", ".join(sorted(unexpected)))
+          print("Verified requested config delta; all other effective config values preserved.")
+          PY
+          bash scripts/kernel-preflight.sh "$cfg"
+          cp "$cfg" work/reports/resolved-nexus.config
+
       - name: Compile raw Image plus MATCHING modules and device trees
         shell: bash
         run: |
@@ -117,7 +229,8 @@ jobs:
           if find out -type f \( -name '*.dtb' -o -name '*.dtbo' \) -print -quit 2>/dev/null | grep -q .; then
             find out -type f \( -name '*.dtb' -o -name '*.dtbo' \) -print0 | tar --null -czf staged/device-trees-not-flashable.tar.gz -T -
           fi
-          echo 'DO NOT FLASH: experimental source build; original Run130 includes additional unported patches.' > staged/READ_ME_FIRST.txt
+          if [[ -s out/Module.symvers ]]; then cp out/Module.symvers staged/Module.symvers; fi
+          echo 'DO NOT FLASH: experimental optimization; hardware and vendor ABI unverified.' > staged/READ_ME_FIRST.txt
 
       - name: Upload build evidence even if compilation fails
         if: always()
