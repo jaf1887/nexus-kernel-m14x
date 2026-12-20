@@ -1,5 +1,7 @@
 # Known issues
 
+- **Nexus Manager 35307 is incompatible with the r3 built-in signer check.** All five variants failed the [certificate comparison](DZI1.md#manager-pairing-result). Keep a working manager.
+
 - The BakaSU manager revision failed to compile with the pinned SUSFS dependency in [Build #12](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50647890358). Run130 profiles retain the original revision. The [DZI1 release trial](DZI1.md) is separate. See [validation results](OPTIMIZATION.md).
 
 - The alternate Image workflow requires a [reference configuration](../configs/README.md) absent from main. Run130 generates its own.

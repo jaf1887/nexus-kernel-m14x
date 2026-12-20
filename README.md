@@ -8,7 +8,7 @@
 
 [Experimental optimization matrix and build guide](docs/OPTIMIZATION.md) | [Hardware tests and rollback](docs/HARDWARE-TESTS.md)
 
-**Experimental branch. Raw evidence only. Do not flash.**
+**Experimental branch. Do not flash.** The [DZI1 r3 manager certificate check](docs/DZI1.md#manager-pairing-result) failed for all five rebranded APKs. Do not replace a working manager.
 
 <p align="center">
 <img alt="Linux 5.15.211" src="https://img.shields.io/badge/Linux-5.15.211-38BDF8">

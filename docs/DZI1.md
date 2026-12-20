@@ -23,11 +23,32 @@ features and baseline source pin.
 * The five independent Nexus Manager builds matched their published hashes.
   Their DEX files, native libraries, assets and decoded manifest elements and
   attributes matched the corresponding original builds. They use a separate
-  signing key. Kernel authentication remains unverified. No signer check is
+  signing key. **That signer fails the r3 manager certificate requirement.** No signer check is
   removed or bypassed. Keep an existing working manager and recovery route.
 * [AnyKernel3](https://github.com/osm0sis/AnyKernel3/tree/41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1)
   by osm0sis and contributors. Preserve the included LICENSE, upstream
   copyrights and source obligations. See [licensing](LICENSING.md).
+
+## Manager pairing result
+
+**Failed for all five Nexus Manager 35307 APKs.** Do not replace a working
+manager with these rebranded APKs. They are branding test artifacts only.
+
+The Android SDK apksigner verifier (33.0.2) verified APK Signature Scheme v2
+on the five original Manager-release APKs and the five published Nexus APKs.
+All five original signer certificate SHA-256 values matched the BakaSU
+certificate specified in the pinned [manager key definitions](https://github.com/Baka-SU/BakaSU/blob/dca70aefe5dc9e3abc09f2998ac643ffc83fd60f/kernel/manager/manager_sign.h).
+None of the five independent signers matched. The r3 Image contains the
+upstream digest and none of the independent signer digests. The Build #15
+configuration excludes multi-manager support, leaving one built-in signer
+in the pinned [verification code](https://github.com/Baka-SU/BakaSU/blob/dca70aefe5dc9e3abc09f2998ac643ffc83fd60f/kernel/manager/apk_sign.c).
+
+For future candidates, run `apksigner verify --verbose --print-certs FILE.apk`
+on each original and release variant. Require valid Android signatures and
+a certificate digest recognized by that exact kernel build. Stop pairing
+on a mismatch. Do not share private signing keys or relax verification.
+A valid signer is necessary but does not establish runtime authentication.
+The original signed apps are upstream BakaSU builds, not branded Nexus APKs.
 
 ## Validation
 

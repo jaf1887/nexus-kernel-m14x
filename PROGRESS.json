@@ -139,7 +139,7 @@
     "excluded_run": 50647890358,
     "reason": "source dependency mismatch",
     "preserved_source": "239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb",
-    "manager_authentication": "unverified",
+    "manager_authentication": "r3 static certificate mismatch",
     "hardware": "untested"
   },
   "final_checks": {
@@ -187,14 +187,14 @@
       "native libraries",
       "assets"
     ],
-    "binary_manifest": "different, requires semantic review"
+    "binary_manifest": "binary encoding differs, all parsed tags and attributes match"
   },
   "manager_manifest_check": {
     "variants": 5,
     "events_per_variant": 222,
     "tag_or_attribute_differences": 0,
     "signing_key": "independent",
-    "kernel_authentication": "unverified"
+    "kernel_authentication": "rebranded signer mismatched r3, runtime untested"
   },
   "packaging_guard": {
     "verified_r2_guard": true,
@@ -304,5 +304,59 @@
       "missing_reference_exports": 0,
       "selinux": true
     }
+  },
+  "manager_signature_review": {
+    "official_signer_in_image": true,
+    "multi_manager": false,
+    "variants": [
+      {
+        "abi": "arm64-v8a",
+        "android_signature_verified": true,
+        "original_matches": true,
+        "nexus_matches": false,
+        "nexus_signer_in_image": false
+      },
+      {
+        "abi": "armeabi-v7a",
+        "android_signature_verified": true,
+        "original_matches": true,
+        "nexus_matches": false,
+        "nexus_signer_in_image": false
+      },
+      {
+        "abi": "universal",
+        "android_signature_verified": true,
+        "original_matches": true,
+        "nexus_matches": false,
+        "nexus_signer_in_image": false
+      },
+      {
+        "abi": "x86_64",
+        "android_signature_verified": true,
+        "original_matches": true,
+        "nexus_matches": false,
+        "nexus_signer_in_image": false
+      },
+      {
+        "abi": "riscv64",
+        "android_signature_verified": true,
+        "original_matches": true,
+        "nexus_matches": false,
+        "nexus_signer_in_image": false
+      }
+    ]
+  },
+  "release_signature_warning": {
+    "updated": "2026-12-20T22:43:16Z",
+    "assets_unchanged": true,
+    "signer_mismatch": true
+  },
+  "pairing_gate": {
+    "release_warning_public": true,
+    "android_v2_verified": 10,
+    "original_certificates_accepted_by_static_check": 5,
+    "nexus_certificates_accepted_by_static_check": 0,
+    "device_connected": false,
+    "hardware_verified": false
   }
 }
