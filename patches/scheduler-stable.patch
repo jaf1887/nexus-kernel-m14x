@@ -1,0 +1,26 @@
+--- a/kernel/sched/pelt.c
++++ b/kernel/sched/pelt.c
+@@ -102,7 +102,7 @@
+  *      d1 y^p + 1024 \Sum y^n + d3 y^0		(Step 2)
+  *                     n=1
+  */
+-static __always_inline u32
++static __always_inline u64
+ accumulate_sum(u64 delta, struct sched_avg *sa,
+ 	       unsigned long load, unsigned long runnable, int running)
+ {
+--- a/kernel/sched/cpufreq_schedutil.c
++++ b/kernel/sched/cpufreq_schedutil.c
+@@ -794,7 +794,11 @@
+ 	void (*uu)(struct update_util_data *data, u64 time, unsigned int flags);
+ 	unsigned int cpu;
+ 
+-	sg_policy->freq_update_delay_ns	= sg_policy->tunables->rate_limit_us * NSEC_PER_USEC;
++	/* Serialize initial policy setup with rate_limit_us_store(). */
++	mutex_lock(&sg_policy->tunables->attr_set.update_lock);
++	sg_policy->freq_update_delay_ns =
++		(s64)sg_policy->tunables->rate_limit_us * NSEC_PER_USEC;
++	mutex_unlock(&sg_policy->tunables->attr_set.update_lock);
+ 	sg_policy->last_freq_update_time	= 0;
+ 	sg_policy->next_freq			= 0;
+ 	sg_policy->work_in_progress		= false;
