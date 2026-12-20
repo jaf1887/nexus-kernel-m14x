@@ -404,5 +404,23 @@
     "recore85_exit": 2,
     "host_tests": 21,
     "hardware_verified": false
+  },
+  "recore85_trial": {
+    "sha256": "9d442473c4d7a7f9227d3c268beebca81a2b8e14b29a148594bb09642907ecc3",
+    "bytes": 38592512,
+    "tests_passed": 23,
+    "device_verified": false,
+    "published": false
+  },
+  "reported_target": {
+    "rom": "ReCore-Revamp 8.5",
+    "firmware": "M146BXXSFDZI1",
+    "verified_on_device": false
+  },
+  "recore85_roundtrip": {
+    "aosp_unpack": true,
+    "image_matches_build15": true,
+    "ramdisk_bytes": 0,
+    "physical_boot": false
   }
 }

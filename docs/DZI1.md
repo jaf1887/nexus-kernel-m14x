@@ -170,3 +170,24 @@ stock partition sizes and digests. Exit 2 indicates a mismatch or invalid
 input. Exit 3 means incomplete evidence without a known mismatch. Compressed
 Odin members, sparse images and nested folders are not decoded. A file
 match cannot prove the same bytes are installed on a phone.
+
+## Separate ReCore 8.5 layout trial
+
+The reported target is ReCore-Revamp 8.5 with M146BXXSFDZI1. A bootloader
+version cannot identify the contents of the installed partitions. The
+stock r3 installer remains incompatible with the reviewed 8.5 reference.
+
+The local-only trial uses the three pinned 8.5 reference files and the
+original Build #15 archive. It rejects an embedded ramdisk, boot signature,
+unknown header, extra payload or unexpected digest. The original v4 header
+is preserved apart from the four-byte kernel length. No device partitions,
+verification settings, signed files or keys are modified.
+Run `python3 -B scripts/recore85_trial.py REFERENCE_DIRECTORY BUILD15_ZIP`
+to reproduce the layout test under the ignored work-audit directory.
+
+The trial was 38,592,512 bytes. AOSP unpack_bootimg.py recovered the exact
+38,586,880-byte Build #15 Image and an empty ramdisk. The trial SHA-256 was
+`9d442473c4d7a7f9227d3c268beebca81a2b8e14b29a148594bb09642907ecc3`.
+This is an offline layout test. It does not establish AVB acceptance,
+init_boot compatibility, Kernel Flasher support, signing compatibility
+or physical boot. **Do not flash this test output.**

@@ -277,3 +277,34 @@ class Firmware(unittest.TestCase):
                 f.writestr("other/dtbo.img", b"ignored")
             with patch("check_dzi1_firmware.STOCK", {"boot.img": (3, ""), "dtbo.img": (3, "")}):
                 self.assertEqual(inspect(path), {"boot.img": "oversize", "dtbo.img": "missing"})
+
+
+class RecoreBoot(unittest.TestCase):
+    def setUp(self):
+        self.boot = bytearray(8192)
+        self.boot[:8] = b"ANDROID!"
+        struct.pack_into("<9I", self.boot, 8, 4096, 0, 0, 1584, 0, 0, 0, 0, 4)
+        self.boot[4096+56:4096+60] = b"ARMd"
+
+    def test_preserve_header(self):
+        from recore85_trial import kernel, trial
+        self.boot[44:47] = b"abc"
+        image = self.boot[4096:4300]
+        data = trial(bytes(self.boot), bytes(image))
+        self.assertEqual(kernel(data), image)
+        self.assertEqual(data[12:4096], self.boot[12:4096])
+        self.assertFalse(any(data[4300:]))
+
+    def test_reject_unreviewed_layout(self):
+        from recore85_trial import kernel, trial
+        for offset in (0, 12, 20, 24, 40, 1580, 1584, 4096+56):
+            broken = self.boot.copy()
+            broken[offset] ^= 1
+            with self.assertRaises(ValueError):
+                kernel(broken)
+        with self.assertRaises(ValueError):
+            trial(bytes(self.boot), bytes(4097))
+        struct.pack_into("<I", self.boot, 8, 4095)
+        self.boot[-1] = 1
+        with self.assertRaises(ValueError):
+            kernel(self.boot)
