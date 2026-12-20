@@ -90,7 +90,7 @@ display label does not establish trust or successful authentication.
 * Samsung source [906601a](https://github.com/devhunter1/android_kernel_samsung_s5e8535/tree/906601a25962356b037817ed5deaa483b44b9233), m14x_defconfig. The four later lineage-24.0 commits reviewed through 3d087b1 touch DRM UAPI and Samsung input DTS. Do not import these without display and touch validation.
 * The [pinned BakaSU Kbuild](https://github.com/Baka-SU/BakaSU/blob/239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb/kernel/Kbuild) assigns REPO_NAME to ReSukiSU and substitutes it into the version string. This explains Build #7's ReSukiSU 35171 log despite the BakaSU remote. The manager version is a different identifier. Authentication and runtime compatibility are unverified. Only bakasu-35307 changes the BakaSU pin. Project24 patches, Baseband Guard, DroidSpaces and SUSFS pins are unchanged. No manager signature exception was added.
 * Scheduler backports credit Hui Su, Linux stable [244f03c](https://github.com/gregkh/linux/commit/244f03c7d9743a1fe6e0c59a6f6c66af9e132801) and [e2669c1](https://github.com/gregkh/linux/commit/e2669c1f99a49c0bacb7a122b60705b6d2ece7d2). Preserve the u64 period count. Use explicit update_lock operations for this older tree matching the governor attribute writer. No new lock on the per-tick path.
-* Samsung Electronics' sec_debug_extra_info.c had four linker warnings at 2,080–2,128 bytes. Remove one redundant frequency buffer, use one byte per EHLD flag plus terminator, allocate proc output in sleepable read context, and keep stack formatting out of the trace caller's frame. Splitting frames does not guarantee a lower cumulative stack peak. Keep all 128 entries. Avoid indexing before the buffer on an oversized first record. Never allocate in the hard-lockup handler.
+* Samsung Electronics' sec_debug_extra_info.c had four linker warnings at 2,080–2,128 bytes. Remove one redundant frequency buffer, use one byte per EHLD flag plus terminator, stream complete records to the per-reader seq_file, and keep register and stack formatting out of the trace caller's frame. Splitting frames does not guarantee a lower cumulative stack peak. Keep all 128 entries. Avoid indexing before the buffer on an oversized first record. Never allocate in the hard-lockup handler.
 * Preserve EMS, energy model, UCLAMP groups, schedutil, no-HZ idle, HALO, RCU offload support, Mali DVFS/runtime PM/QoS, watchdog, charging and thermal governors. Task migration, IRQ placement, touch/app boosts, GPU floors, bus QoS and SurfaceFlinger hints need per-cluster traces and Power HAL ownership data. Do not hard-code CPU masks or override Samsung services.
 * Keep PSI, Page Boost, LRU writeback and DAMON capability. Enabling proactive reclaim, changing LMKD or swap capacity, and porting recompression need device pressure data, write budgets and maintenance review for both RAM sizes. ZRAM_MEMORY_TRACKING is off, so the debug reader fix in Linux stable 26a55336be has no active target in this build.
 * UFS, SSG, F2FS, EROFS, fsync and encryption remain intact. EROFS already checks the page-count bound from 778acd52e9. F2FS recovery changes such as 1b3f12d3b5 need filesystem recovery fixtures first. Linux 5.15.227 was reviewed as a source of candidates, not merged as a security update.
@@ -100,3 +100,16 @@ display label does not establish trust or successful authentication.
 
 * Build #7 provided the reference. Commit 4ab1738 introduced initial profile checks.
 * This series records the reference, separates fragments and driver patches, checks exact binary contracts, hashes staged evidence and adds read-only measurement guidance.
+
+## Samsung diagnostics experiment
+
+[Build #9](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50645983931)
+compiled but failed the module comparison. One 2,128-byte backtrace frame
+remained. The diagnostic module stopped importing seq_printf and gained
+seq_puts, kfree, kmalloc_caches and kmem_cache_alloc_trace. Built-in exports,
+all other module contracts and device trees matched. The second patch uses
+bounded seq_printf records without a temporary 2 KiB allocation. It keeps
+the register formatter separate from the saved trace array as well.
+The proc reader no longer logs the whole reset record on every read or
+emits a trailing comma when a final key is absent. Check consumer parsing
+on a test device. Exported buffer-based readers retain their interface.

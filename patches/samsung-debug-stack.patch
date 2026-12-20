@@ -1,14 +1,6 @@
 --- a/drivers/samsung/debug/sec_debug_extra_info.c
 +++ b/drivers/samsung/debug/sec_debug_extra_info.c
-@@ -7,6 +7,7 @@
-  */
- 
- #include <linux/module.h>
-+#include <linux/slab.h>
- #include <linux/platform_device.h>
- #include <linux/of.h>
- #include <linux/of_fdt.h>
-@@ -673,7 +674,8 @@
+@@ -673,7 +673,8 @@
  		max_len = (unsigned long)start_addr + ETR_A_PROC_SIZE;
  
  		if (len > max_len) {
@@ -18,7 +10,7 @@
  			pr_crit("%s: length overfolw: fail to write - %s:%s\n", __func__, (char *)p, v);
  			break;
  		}
-@@ -1040,8 +1042,6 @@
+@@ -1040,8 +1041,6 @@
  	void *p;
  	char *v;
  	char tmp[MAX_ITEM_VAL_LEN] = {0, };
@@ -27,7 +19,7 @@
  
  	p = get_item("HLFREQ");
  	if (!p) {
-@@ -1058,10 +1058,12 @@
+@@ -1058,10 +1057,12 @@
  
  	v = get_item_val(p);
  
@@ -44,7 +36,7 @@
  
  	clear_item_val("HLFREQ");
  
-@@ -1072,18 +1074,17 @@
+@@ -1072,18 +1073,17 @@
  void secdbg_exin_set_hardlockup_ehld(unsigned int hl_info, unsigned int cpu)
  {
  	int i;
@@ -74,33 +66,67 @@
  	clear_item_val("HLEHLD");
  	set_item_val("HLEHLD", "%s", tmp);
  }
-@@ -1091,10 +1092,14 @@
+@@ -1091,10 +1091,31 @@
  
  static int set_debug_reset_extra_info_proc_show(struct seq_file *m, void *v)
  {
 -	char buf[ETR_A_PROC_SIZE];
-+	char *buf = kzalloc(ETR_A_PROC_SIZE, GFP_KERNEL);
-+
-+	if (!buf)
-+		return -ENOMEM;
- 
- 	secdbg_exin_get_extra_info_A(buf);
+-
+-	secdbg_exin_get_extra_info_A(buf);
 -	seq_printf(m, "%s", buf);
-+	seq_puts(m, buf);
-+	kfree(buf);
++	/* Stream complete records into the per-reader seq_file. */
++	size_t used = 0;
++	unsigned int i;
++
++	for (i = 0; i < ARRAY_SIZE(akeys); i++) {
++		const char *key = get_bk_item(akeys[i]);
++		const char *val;
++		int klen, vlen;
++		size_t len;
++
++		if (!key)
++			continue;
++
++		val = key + MAX_ITEM_KEY_LEN;
++		klen = strnlen(key, MAX_ITEM_KEY_LEN);
++		vlen = get_val_len(val);
++		/* Four quotes, colon and an optional leading comma. */
++		len = klen + vlen + 5 + !!used;
++		if (len >= ETR_A_PROC_SIZE - used)
++			break;
++
++		seq_printf(m, "%s\"%.*s\":\"%.*s\"", used ? "," : "",
++			   klen, key, vlen, val);
++		used += len;
++	}
  
  	return 0;
  }
-@@ -1170,7 +1175,7 @@
- 	set_item_val("REGS", fbuf);
+@@ -1139,7 +1160,7 @@
+ 	}
  }
  
+-static void secdbg_exin_set_regs(struct pt_regs *regs)
++static noinline_for_stack void secdbg_exin_set_regs(struct pt_regs *regs)
+ {
+ 	char fbuf[MAX_ITEM_VAL_LEN];
+ 	int offset = 0, i;
+@@ -1167,10 +1188,10 @@
+ 	for (i = 0; i < 31; i++)
+ 		offset += scnprintf(fbuf + offset, MAX_ITEM_VAL_LEN - offset, "x%d:%llx/", i, regs->regs[i]);
+ 
+-	set_item_val("REGS", fbuf);
+-}
+-
 -static void secdbg_exin_set_stack(long *entries, int nr_entries)
++	set_item_val("REGS", "%s", fbuf);
++}
++
 +static noinline_for_stack void secdbg_exin_set_stack(long *entries, int nr_entries)
  {
  	char fbuf[MAX_ITEM_VAL_LEN];
  	char *v;
-@@ -1194,7 +1199,7 @@
+@@ -1194,7 +1215,7 @@
  	for (i = 0; i < nr_entries; i++)
  		offset += scnprintf(fbuf + offset, MAX_ITEM_VAL_LEN - offset, "%ps:", (void *)entries[i]);
  

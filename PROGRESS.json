@@ -83,9 +83,9 @@
     "baseline_changed": false
   },
   "request_bakasu-35307": {
-    "sha": "314705190631662b8cbd7b6196567142fe7a67a9",
+    "sha": "d9a157369ae8462217efd678e1fc69b4346cc33c",
     "status": "dispatched",
-    "run": 50647214659
+    "run": 50647890358
   },
   "source_ci": {
     "host_tests": 14,
@@ -104,5 +104,25 @@
     "normalized_reference": "e5f9655d7f23b0bad7569a6ce64ddf84a312a09eea4a16dce1965cff0b7e37ec",
     "assignment_changes": 0,
     "source_format_restored": true
+  },
+  "build9": {
+    "run": 50645983931,
+    "conclusion": "failure",
+    "stage": "module contract",
+    "stack_warnings": 1,
+    "new_imports": [
+      "kfree",
+      "kmalloc_caches",
+      "kmem_cache_alloc_trace",
+      "seq_puts"
+    ],
+    "removed_imports": [
+      "seq_printf"
+    ]
+  },
+  "build12": {
+    "run": 50647890358,
+    "configuration": "passed",
+    "status": "compiling"
   }
 }
