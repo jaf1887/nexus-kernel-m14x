@@ -21,8 +21,22 @@ The Droidspaces kernel-configuration documentation lists `CONFIG_CGROUP_DEVICE=y
 
 **GKI 5.15 warning:** the upstream guide states that some config changes require matching kABI-compatible patches and may break prebuilt vendor module compatibility/boot if enabled blindly. This project has a separate Project-24 module archive whose module ABI/release must be preserved. Do not switch missing flags to `y` in the standalone `.config` and pretend the binary kernel has changed or the resulting build is safe. Identify matching kernel source and patch baseline, then integrate/test as one coordinated source + modules build.
 
-## Safer immediate check on the rooted phone
+## Nexus experimental Builds 7 and 8
 
-Install Droidspaces according to its own Android installation documentation. In its Android app use **Settings → Requirements → Check Requirements**, or if its CLI is installed, run `su -c droidspaces check`. This is a feature probe, not a kernel flash. Root access and SELinux/device policy may also affect behaviour independently of compile-time options. Avoid permissive SELinux or privileged container settings unless necessary and understood.
+The compiled Nexus configurations differ from the historical Project-24
+configuration above. The following values were checked in the Baseline and
+Balanced artifacts. The Run130 integration patch alone does not provide the
+container requirements.
 
-**Project status:** documented requirements and gaps; no independent `@jaf1887` kernel compiled, no claim Droidspaces runs successfully on SM-M146B, and nothing flashed.
+| Area | Enabled | Disabled or absent |
+|---|---|---|
+| Control groups and device nodes | CGROUPS, MEMCG, CGROUP_FREEZER | CGROUP_PIDS, CGROUP_DEVICE, DEVTMPFS |
+| IPC and namespaces | NAMESPACES, UTS_NS, NET_NS | SYSVIPC, POSIX_MQUEUE, USER_NS, PID_NS, IPC_NS |
+| Network | BRIDGE, VETH, NETFILTER, NF_CONNTRACK, NF_NAT, IP_NF_IPTABLES, IP_NF_FILTER | BRIDGE_NETFILTER, NF_TABLES, NETFILTER_XT_MATCH_ADDRTYPE |
+| Filesystem and sandbox | OVERLAY_FS, SECCOMP, SECCOMP_FILTER | TMPFS_POSIX_ACL, TMPFS_XATTR |
+
+Full support is blocked. Check the intended runtime's required features
+before considering any separate experiment. Enabling namespace and device
+interfaces changes security exposure and may change vendor module contracts.
+Keep SELinux enforcing and preserve the reference configuration. No container
+or handset test has been performed.

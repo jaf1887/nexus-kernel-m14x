@@ -5,6 +5,11 @@
 </picture>
 
 <h1 align="center">Nexus Kernel</h1>
+
+[Experimental optimization matrix and build guide](docs/OPTIMIZATION.md) | [Hardware tests and rollback](docs/HARDWARE-TESTS.md)
+
+**Experimental branch. Raw evidence only. Do not flash.**
+
 <p align="center">
 <img alt="Linux 5.15.211" src="https://img.shields.io/badge/Linux-5.15.211-38BDF8">
 <img alt="Samsung SM-M146B" src="https://img.shields.io/badge/Galaxy_M14_5G-SM--M146B-0B1120">

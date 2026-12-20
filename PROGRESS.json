@@ -1,0 +1,40 @@
+{
+  "branch": "experimental/nexus-optimization-suite",
+  "device": "SM-M146B",
+  "hardware_verified": false,
+  "flashable": false,
+  "build8": {
+    "run": 50606544220,
+    "commit": "4ab1738293cd59ea8d30394a63a3ad228546a73b",
+    "conclusion": "success",
+    "artifact": 17358523467,
+    "sha256": "b838556dffe59c6a3a0425eb623820ff7f16ae48646aef2dfc8e93de5e6aa4ee"
+  },
+  "balanced_review": {
+    "profile": "balanced",
+    "image_sha256": "16fc7db15f1c638be2ba9045e67d65e0d27329824116f8136c1c0e85d1554dbb",
+    "config_sha256": "4811c9656c8a971794131460730ee6f97ff1bab65371de5896a41c425b960141",
+    "stack_warnings": 4,
+    "verified_exports": 7946,
+    "module_layout": "0x222dd63",
+    "changes": {
+      "kernel": 0,
+      "modules": 0,
+      "trees": 0
+    }
+  },
+  "prior_work": {
+    "manager_release": "nexus-manager-35307-m14x-dzi1-r2",
+    "manager_apks": 5,
+    "daily_check": 50604602719,
+    "manager_source_run": 48304846502,
+    "experimental_integration": "v4.1.0-239e1e88 per Build 8 log"
+  },
+  "host_validation": {
+    "offline_checks": 7,
+    "actionlint": "passed",
+    "archived_build8": "passed",
+    "scheduler_patch": "applies to pinned files",
+    "debug_patch": "reverse check passed on patched fixture"
+  }
+}

@@ -1,4 +1,5 @@
 name: Nexus Kernel — Experimental Build
+run-name: Nexus m14x / ${{ inputs.optimization_profile }}
 
 # Manual only; never flashes a device and never creates a GitHub release.
 on:
@@ -16,12 +17,18 @@ on:
           - balanced
           - zram-lz4
           - storage-wbt
+          - storage
+          - eco
+          - turbo
+          - zram-zstd
+          - debug-stack
+          - scheduler
 
 permissions:
   contents: read
 
 concurrency:
-  group: jaf-run130-pinned
+  group: jaf-run130-pinned-${{ github.ref }}-${{ inputs.optimization_profile }}
   cancel-in-progress: false
 
 jobs:
@@ -36,7 +43,9 @@ jobs:
       PATCHES_SHA: 82c26549197e0288167514c4054e503049bc1051
     steps:
       - name: Check out Nexus Kernel build scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
 
       - name: Install compiler and build prerequisites
         shell: bash
@@ -73,6 +82,22 @@ jobs:
           BBG_SHA="$BBG_SHA" \
           PATCHES_SHA="$PATCHES_SHA" \
             bash scripts/integrate-run130.sh kernel-src
+
+      - name: Check and isolate experimental source patches
+        shell: bash
+        env:
+          PROFILE: ${{ inputs.optimization_profile }}
+        run: |
+          set -euo pipefail
+          patch="$GITHUB_WORKSPACE/patches/samsung-debug-stack.patch"
+          git -C kernel-src apply --check "$patch"
+          scheduler="$GITHUB_WORKSPACE/patches/scheduler-stable.patch"
+          git -C kernel-src apply --check "$scheduler"
+          if [[ "$PROFILE" == scheduler ]]; then
+            git -C kernel-src apply "$scheduler"
+          elif [[ "$PROFILE" == debug-stack ]]; then
+            git -C kernel-src apply "$patch"
+          fi
 
       - name: Configure module-compatible release and required features
         shell: bash
@@ -123,81 +148,26 @@ jobs:
             'CONFIG_CPU_FREQ_THERMAL=y' 'CONFIG_SCHED_THERMAL_PRESSURE=y' \
             'CONFIG_SCSI_UFS_EXYNOS=m' 'CONFIG_F2FS_FS=y' \
             'CONFIG_MQ_IOSCHED_SSG=m' 'CONFIG_MODVERSIONS=y' \
-            'CONFIG_SECURITY_SELINUX=y' 'CONFIG_CFI_CLANG=y'; do
+            'CONFIG_SECURITY_SELINUX=y' 'CONFIG_CFI_CLANG=y' \
+            'CONFIG_ARM64_PTR_AUTH=y' 'CONFIG_WATCHDOG=y' 'CONFIG_MODULE_SIG=y'; do
             grep -qxF "$line" "$baseline" || { echo "Build #7 baseline mismatch: $line"; exit 3; }
           done
 
-          enable_symbol() {
-            local symbol="$1"
-            # Reject an option absent from the actual pinned kernel tree.
-            git -C kernel-src grep -q -E "^config $symbol([[:space:]]|$)" -- '*Kconfig*' ||
-              { echo "Missing source Kconfig symbol: $symbol"; exit 3; }
-            kernel-src/scripts/config --file "$cfg" --enable "$symbol"
-          }
+          # Resolve every fragment independently. Only the requested one is compiled.
           case "$PROFILE" in
-            baseline) ;;
-            memory) enable_symbol LRU_GEN_ENABLED ;;
-            battery) enable_symbol WQ_POWER_EFFICIENT_DEFAULT ;;
-            balanced)
-              enable_symbol LRU_GEN_ENABLED
-              enable_symbol WQ_POWER_EFFICIENT_DEFAULT
-              ;;
-            zram-lz4)
-              enable_symbol ZRAM_DEF_COMP_LZ4
-              kernel-src/scripts/config --file "$cfg" --disable ZRAM_DEF_COMP_LZORLE
-              ;;
-            storage-wbt)
-              # Isolate generic writeback-throttling from Samsung SSG experiments.
-              # No change to the selected I/O scheduler or on-disk filesystem.
-              enable_symbol BLK_WBT
-              enable_symbol BLK_WBT_MQ
-              ;;
-            *) echo "Unknown optimization profile: $PROFILE"; exit 3 ;;
+            scheduler|debug-stack) PROFILE=baseline ;;
+            battery) PROFILE=eco ;;
+            storage-wbt) PROFILE=storage ;;
           esac
-          make -C kernel-src O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 olddefconfig
-          python3 kernel-src/scripts/diffconfig "$baseline" "$cfg" > work/reports/optimization-config-diff.txt
-          cat work/reports/optimization-config-diff.txt
-          # Enforce exactly the selected config delta; abort on hidden dependency
-          # drift, dropped options, or changes to vendor/thermal/security settings.
-          python3 - "$baseline" "$cfg" "$PROFILE" <<'PY'
-          import re
-          import sys
-          from pathlib import Path
-
-          def read_config(path):
-              values = {}
-              for line in Path(path).read_text().splitlines():
-                  if line.startswith("CONFIG_") and "=" in line:
-                      key, value = line.split("=", 1)
-                      values[key] = value
-                  else:
-                      match = re.fullmatch(r"# (CONFIG_\w+) is not set", line)
-                      if match:
-                          values[match[1]] = "n"
-              return values
-
-          profiles = {
-              "baseline": {},
-              "memory": {"CONFIG_LRU_GEN_ENABLED": "y"},
-              "battery": {"CONFIG_WQ_POWER_EFFICIENT_DEFAULT": "y"},
-              "balanced": {"CONFIG_LRU_GEN_ENABLED": "y", "CONFIG_WQ_POWER_EFFICIENT_DEFAULT": "y"},
-              "zram-lz4": {"CONFIG_ZRAM_DEF_COMP_LZ4": "y",
-                           "CONFIG_ZRAM_DEF_COMP_LZORLE": "n",
-                           "CONFIG_ZRAM_DEF_COMP": '"lz4"'},
-              "storage-wbt": {"CONFIG_BLK_WBT": "y", "CONFIG_BLK_WBT_MQ": "y"},
-          }
-          before, after = map(read_config, sys.argv[1:3])
-          expected = profiles[sys.argv[3]]
-          for key, value in expected.items():
-              if after.get(key) != value:
-                  raise SystemExit(f"Optimization did not resolve: {key} expected {value}, got {after.get(key)}")
-          changes = {key for key in before.keys() | after.keys()
-                     if before.get(key, "n") != after.get(key, "n")}
-          unexpected = changes - expected.keys()
-          if unexpected:
-              raise SystemExit("Unexpected config changes: " + ", ".join(sorted(unexpected)))
-          print("Verified requested config delta; all other effective config values preserved.")
-          PY
+          for test_profile in baseline memory eco balanced turbo zram-lz4 zram-zstd storage; do
+            python3 -B scripts/nexus_profile.py kernel-src out "$baseline" "$test_profile"
+            python3 kernel-src/scripts/diffconfig "$baseline" "$cfg" > "work/reports/delta-$test_profile.txt"
+            if [[ "$PROFILE" == "$test_profile" ]]; then
+              cp "$cfg" work/reports/selected.config
+            fi
+          done
+          mv work/reports/selected.config "$cfg"
+          cp "work/reports/delta-$PROFILE.txt" work/reports/optimization-config-diff.txt
           bash scripts/kernel-preflight.sh "$cfg"
           cp "$cfg" work/reports/resolved-nexus.config
 
@@ -212,15 +182,33 @@ jobs:
           test "$(find out -type f -name '*.ko' | wc -l)" -gt 0
           test "$(find out -type f \( -name '*.dtb' -o -name '*.dtbo' \) | wc -l)" -gt 0
 
+      - name: Compare Build 7 exports, module dependencies and DTB/DTBO inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmp out/.config work/reports/resolved-nexus.config
+          awk '$3 ~ /^(_text|__start___ksymtab|__stop___ksymtab_gpl|__start___kcrctab)$/ {print}' \
+            out/System.map > work/reports/export-boundaries.txt
+          python3 -B scripts/verify_build7.py out work/reports/build7-delta.json
+          if grep -qx debug-stack work/reports/optimization-profile.txt; then
+            if grep -E 'sec_debug_extra_info.c.*stack frame size' work/reports/build.log; then
+              echo "Samsung diagnostics stack warning remains" >&2
+              exit 1
+            fi
+          fi
+
       - name: Stage raw artifacts and provenance (not flashable)
         if: always()
         shell: bash
         run: |
           mkdir -p staged
-          cp work/reports/* staged/ 2>/dev/null || true
+          set -euo pipefail
+          if [[ -d work/reports ]]; then cp -a work/reports/. staged/; fi
+          printf '%s\n' "$GITHUB_SHA" > staged/builder-revision.txt
+          dpkg-query -W clang llvm lld libelf-dev dwarves device-tree-compiler > staged/packages.txt || echo "Incomplete build environment" >&2
+          sha256sum configs/profiles/*.config patches/*.patch > staged/inputs.txt
           if [[ -s out/arch/arm64/boot/Image ]]; then
             cp out/arch/arm64/boot/Image staged/Image
-            sha256sum staged/Image > staged/SHA256SUMS
           fi
           if [[ -f out/.config ]]; then cp out/.config staged/kernel.config; fi
           if find out -type f -name '*.ko' -print -quit 2>/dev/null | grep -q .; then
@@ -232,18 +220,20 @@ jobs:
           if [[ -s out/Module.symvers ]]; then cp out/Module.symvers staged/Module.symvers; fi
           echo 'DO NOT FLASH: experimental optimization; hardware and vendor ABI unverified.' > staged/READ_ME_FIRST.txt
 
+          (cd staged && find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS)
+
       - name: Upload build evidence even if compilation fails
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nexus-kernel-m14x-experimental-${{ github.run_number }}
           path: staged/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
       - name: Upload Run130 diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nexus-kernel-m14x-diagnostics-${{ github.run_number }}
           path: |
@@ -255,7 +245,7 @@ jobs:
 
       - name: Upload resolved configuration
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nexus-kernel-m14x-config-${{ github.run_number }}
           path: staged/*.config
