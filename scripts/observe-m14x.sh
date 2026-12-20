@@ -25,5 +25,7 @@ for path in /proc/uptime /proc/pressure/cpu /proc/pressure/io /proc/pressure/mem
         cat "$path" || echo unavailable
     fi
 done
+echo /proc/meminfo
 grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
+echo /proc/vmstat
 grep -E '^(allocstall|pgscan_|pgsteal_|compact_|workingset_refault|pswpin|pswpout)' /proc/vmstat

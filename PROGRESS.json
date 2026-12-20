@@ -70,5 +70,9 @@
     "sha": "f1b6159c0b1efcc48c8dfca0a257a286d54466e0",
     "status": "dispatched",
     "run": 50646390028
+  },
+  "measurement_host_tests": {
+    "tests_passed": 13,
+    "physical_measurements": false
   }
 }

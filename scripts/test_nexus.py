@@ -9,6 +9,7 @@ from urllib.error import HTTPError
 import zipfile
 
 from check_runs import Monitor, retry_delay
+from measure_m14x import summarize
 from nexus_profile import fragment, verify
 from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
@@ -140,3 +141,43 @@ class Actions(unittest.TestCase):
             self.assertEqual(self.monitor.check(42)["artifacts"][0]["id"], 1)
             self.assertEqual(self.monitor.check(42)["run_attempt"], 2)
             self.assertEqual(request.call_count, 5)
+
+class Measurements(unittest.TestCase):
+    start = """kernel=test
+selinux=Enforcing
+encryption=encrypted
+/proc/uptime
+100.00 0
+/proc/pressure/memory
+some avg10=0 avg60=0 avg300=0 total=200
+/sys/class/power_supply/battery/charge_counter
+3000000
+/sys/class/power_supply/battery/status
+Discharging
+/sys/block/zram0/comp_algorithm
+[lzo-rle] lz4
+/proc/vmstat
+pswpout 420
+"""
+    end = (start.replace("100.00", "3700.00").replace("3000000", "2960000")
+           .replace("total=200", "total=300").replace("420", "430"))
+
+    def test_observed_deltas(self):
+        stats = summarize(self.start, self.end)
+        self.assertEqual(stats["mean_discharge_mA"], 40)
+        self.assertEqual(stats["delta"], {"psi_memory_some_us": 100, "pswpout": 10})
+
+    def test_inconclusive_charge(self):
+        for end in (self.end.replace("Discharging", "Charging"),
+                    self.end.replace("2960000", "3000000"),
+                    self.end.replace("2960000", "unavailable")):
+            self.assertIsNone(summarize(self.start, end)["mean_discharge_mA"])
+
+    def test_refuse_mixed_samples(self):
+        for end in (self.start, self.end.replace("430", "12"),
+                    self.end.replace("Enforcing", "Permissive"),
+                    self.end.replace("encrypted", "unencrypted"),
+                    self.end.replace("test", "other"),
+                    self.end.replace("[lzo-rle] lz4", "lzo-rle [lz4]")):
+            with self.assertRaises(ValueError):
+                summarize(self.start, end)

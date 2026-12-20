@@ -9,6 +9,21 @@
 * Smoke-test cold boot, unlocked and locked screen resume, incoming and outgoing calls, 5G, VoLTE, Wi-Fi roaming, Bluetooth calls and media, USB tethering, camera preview/video, fingerprint, speakers, microphones, rotation, proximity, GPS, haptics, both SIM slots if fitted, touch and brightness. Verify normal charge current and thermal behavior with the stock charger. Stop on a watchdog, boot loop, I/O error, module rejection, sensor failure, abnormal heat, unexpected charging behavior or a security regression.
 * Where ADB is already authorized, run `adb shell sh < scripts/observe-m14x.sh` from a POSIX shell at the start and end. This reads counters without changing services. Compare the delta over the interval. Treat inaccessible nodes as missing data. Use the reported active compressor, scheduler, governors and MGLRU mask. If the ROM overrides the requested profile, mark the test inconclusive.
 
+## Offline counter comparison
+
+Use two snapshots from the same uninterrupted boot, recorded with the
+same sampler version in an ignored private directory. Run
+`python3 -B scripts/measure_m14x.py START END`. The report includes elapsed
+seconds, PSI stall deltas in microseconds, VM and suspend counter deltas,
+and observed MGLRU, workqueue and compressor values. Missing counters are
+omitted. A null discharge estimate means the endpoints do not establish
+a charge decrease during discharge. Confirm the gauge reports microamp-hours
+and that the phone stayed unplugged throughout. Endpoint checks cannot
+detect intermediate charging, a reboot with higher uptime or a transient
+policy change. Treat those trials as invalid. Avoid USB charging during
+idle tests. The result is a measurement for one interval, never evidence
+of a performance gain by itself.
+
 ## Matched trials
 
 Use each RAM variant separately. Keep identical network conditions, display brightness, refresh mode, battery band, starting temperature and background sync. Prevent updates during trials. Cool to within 1 °C of the original starting temperature. Alternate baseline and candidate order. Record raw observations, sample count, median and p95, plus p99 where sufficient frames exist. Compare candidate against both adjacent baselines. Repeat at least three sessions per profile. Keep first-run compilation and shader setup separate.
