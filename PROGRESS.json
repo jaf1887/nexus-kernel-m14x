@@ -81,5 +81,28 @@
     "archive_sha256": "a78e57e5af4142d74c3be44588a9b18b06b9255ffbce2ba66fcc0d14d292e3e8",
     "variants": 5,
     "baseline_changed": false
+  },
+  "request_bakasu-35307": {
+    "sha": "314705190631662b8cbd7b6196567142fe7a67a9",
+    "status": "dispatched",
+    "run": 50647214659
+  },
+  "source_ci": {
+    "host_tests": 14,
+    "workflow": 50647195802,
+    "conclusion": "success",
+    "sha": "314705190631662b8cbd7b6196567142fe7a67a9"
+  },
+  "build11": {
+    "run": 50647214659,
+    "conclusion": "failure",
+    "stage": "configuration baseline",
+    "compile": "skipped",
+    "config_sha256": "f784a987426733597651aaebd57830b5ad9394f224ceba13a89ac6bfa11ed6ee"
+  },
+  "build11_replay": {
+    "normalized_reference": "e5f9655d7f23b0bad7569a6ce64ddf84a312a09eea4a16dce1965cff0b7e37ec",
+    "assignment_changes": 0,
+    "source_format_restored": true
   }
 }

@@ -51,12 +51,16 @@ def verify(before, after, requested):
 
 def baseline_digest(data, revision):
     if revision == MANAGER_SHA:
-        # This release adds one option. Only its disabled declaration may
-        # differ. Keep every other byte of the reference comparison intact.
+        # Build 11 adds one disabled declaration and renames one help
+        # comment. Never normalize a Kconfig assignment or the actual file.
         lines = data.splitlines(keepends=True)
         if lines.count(NEW_DISABLED) != 1:
             raise ValueError("expected exactly one disabled option in manager-source config")
         lines.remove(NEW_DISABLED)
+        renamed = b"# BakaSU will check EVERY hooks in kernel compile process\n"
+        if lines.count(renamed) != 1:
+            raise ValueError("unexpected source comment")
+        lines[lines.index(renamed)] = renamed.replace(b"BakaSU", b"ReSukiSU")
         data = b"".join(lines)
     elif revision != BASE_SHA:
         raise ValueError("unreviewed source revision")

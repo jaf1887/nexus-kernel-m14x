@@ -116,7 +116,9 @@ jobs:
             --enable BBG --enable MODULES --enable MODVERSIONS
           if [[ "$BAKASU_SHA" == dca70aefe5dc9e3abc09f2998ac643ffc83fd60f ]]; then
             # Preserve the old effective configuration. No new feature opt-in.
-            kernel-src/scripts/config --file "$cfg" --disable KSU_SUSFS_PRIORITY_UID_FILTER
+            kernel-src/scripts/config --file "$cfg" \
+              --disable KSU_SUSFS_PRIORITY_UID_FILTER \
+              --set-str KSU_FULL_NAME_FORMAT '%TAG_NAME%-%COMMIT_SHA%@%REPO_NAME%'
           fi
           lsm="$(sed -n 's/^CONFIG_LSM="\([^"]*\)"/\1/p' "$cfg")"
           [[ -n "$lsm" ]] || { echo 'Missing CONFIG_LSM' >&2; exit 3; }

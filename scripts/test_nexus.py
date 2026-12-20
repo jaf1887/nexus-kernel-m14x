@@ -18,13 +18,15 @@ from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_export
 
 class Profiles(unittest.TestCase):
     def test_source_isolation(self):
-        data = b"CONFIG_SECURITY_SELINUX=y\n"
+        data = (b"CONFIG_SECURITY_SELINUX=y\n"
+                b"# ReSukiSU will check EVERY hooks in kernel compile process\n")
+        new = data.replace(b"ReSukiSU", b"BakaSU") + NEW_DISABLED
         original = baseline_digest(data, BASE_SHA)
-        self.assertEqual(baseline_digest(data + NEW_DISABLED, MANAGER_SHA), original)
-        self.assertNotEqual(baseline_digest(data + NEW_DISABLED, BASE_SHA), original)
-        self.assertNotEqual(baseline_digest(data + NEW_DISABLED + b"CONFIG_EXTRA=y\n",
-                                            MANAGER_SHA), original)
-        for wrong in (data, data + NEW_DISABLED * 2, data + b"CONFIG_EXTRA=y\n"):
+        self.assertEqual(baseline_digest(new, MANAGER_SHA), original)
+        self.assertNotEqual(baseline_digest(new, BASE_SHA), original)
+        self.assertNotEqual(baseline_digest(new + b"CONFIG_EXTRA=y\n", MANAGER_SHA), original)
+        for wrong in (data, new + NEW_DISABLED, data + NEW_DISABLED,
+                      new.replace(NEW_DISABLED, b"CONFIG_EXTRA=y\n")):
             with self.assertRaises(ValueError):
                 baseline_digest(wrong, MANAGER_SHA)
         with self.assertRaises(ValueError):

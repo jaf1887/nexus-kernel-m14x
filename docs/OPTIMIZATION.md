@@ -76,8 +76,12 @@ The original Manager-release artifact SHA-256 was
 `a78e57e5af4142d74c3be44588a9b18b06b9255ffbce2ba66fcc0d14d292e3e8`.
 It matches the archive containing all five v4.2.0-rc3 35307 APKs.
 The kernel experiment follows that commit, without creating a replacement
-tag or overwriting the version string. The new disabled declaration is
-removed only in memory for the reference digest comparison.
+tag or hard-coding a release number. [Build #11](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50647214659)
+stopped before compilation. The saved configuration changed one version
+format, one comment and one disabled declaration. Preserve the original
+format so the source name stays visible. Only the specific comment and
+disabled declaration are normalized in memory for the baseline digest.
+No assignment is ignored.
 Treat source revisions and signatures as separate evidence. A matching
 display label does not establish trust or successful authentication.
 
