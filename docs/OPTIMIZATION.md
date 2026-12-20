@@ -46,6 +46,34 @@ Only that digest allows the legacy Image offsets and Image-only manifest.
 New runs provide the four System.map boundaries and a full manifest. Use
 the SHA-256 from GitHub artifact metadata for each new ZIP.
 
+## Monitoring progress
+
+Run `python3 -B scripts/check_runs.py 50606544220 50645983931` to check specific
+runs without dispatching builds. Pass an optional read-only GH_TOKEN via
+the environment for authenticated GitHub access. The monitor spaces requests
+by at least 1.55 seconds across processes using the same local SQLite file.
+It retries throttled requests with 2, 4, 8 and 16 second delays or a longer
+server delay. It records the final cooldown even after exhausting retries.
+Run metadata and artifact digests are checkpointed in ignored
+`work-audit/actions.sqlite`. A later invocation rechecks status and skips
+the artifact lookup for an unchanged completed attempt. Check expires_at
+before attempting downloads. This budget covers the monitor's REST calls,
+not independent clients on the same GitHub account.
+
+## Source identity
+
+The [DZI1 r2 prerelease](https://github.com/jaf1887/ReCoreUI-Nexus-M14-5G/releases/tag/nexus-manager-35307-m14x-dzi1-r2)
+has a different configuration from Run130. Its Image contains
+`v4.2.0-rc3-239e1e88@ReSukiSU`. Build #8 reports
+`v4.1.0-239e1e88@ReSukiSU`. Both identify the same short revision.
+The pinned Kbuild uses `git describe --abbrev=0 --tags` with v4.1.0 as a
+fallback. Local tag availability can affect the embedded string.
+The [manager run](https://github.com/Baka-SU/BakaSU/actions/runs/48304846502)
+points to dca70aefe5dc9e3abc09f2998ac643ffc83fd60f. Its Kbuild identifies
+BakaSU. GitHub did not resolve the upstream v4.2.0-rc3 tag during review.
+Treat source revisions and signatures as separate evidence. A matching
+display label does not establish trust or successful authentication.
+
 ## Source audit and decisions
 
 * Samsung source [906601a](https://github.com/devhunter1/android_kernel_samsung_s5e8535/tree/906601a25962356b037817ed5deaa483b44b9233), m14x_defconfig. The four later lineage-24.0 commits reviewed through 3d087b1 touch DRM UAPI and Samsung input DTS. Do not import these without display and touch validation.

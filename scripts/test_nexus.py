@@ -1,10 +1,14 @@
 """Host checks. No kernel, mount, phone, privileged client or network required."""
 import io
-import zipfile
 import json
+import sqlite3
 import struct
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+import zipfile
 
+from check_runs import Monitor, retry_delay
 from nexus_profile import fragment, verify
 from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
@@ -87,3 +91,52 @@ class ABI(unittest.TestCase):
         struct.pack_into("<i", data, 68, -1)
         with self.assertRaises(ValueError):
             image_exports(bytes(data), 64, 76)
+
+class Actions(unittest.TestCase):
+    def setUp(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        self.monitor = Monitor(db)
+
+    @patch("check_runs.time.sleep")
+    @patch("check_runs.time.time")
+    def test_rolling_budget(self, now, sleep):
+        clock = [1000.0]
+        now.side_effect = lambda: clock[0]
+        sleep.side_effect = lambda delay: clock.__setitem__(0, clock[0] + delay)
+        other = Monitor(self.monitor.db)
+        for i in range(41):
+            (other if i % 2 else self.monitor).reserve()
+        self.assertGreater(clock[0], 1060)
+
+    @patch("check_runs.urllib.request.urlopen")
+    @patch("check_runs.time.sleep")
+    @patch("check_runs.time.time")
+    def test_rate_limit(self, now, sleep, request):
+        clock = [0.]
+        now.side_effect = lambda: clock[0]
+        sleep.side_effect = lambda delay: clock.__setitem__(0, clock[0] + delay)
+        request.side_effect = HTTPError("", 429, "", {}, None)
+        with self.assertRaises(HTTPError):
+            self.monitor.request("42")
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [2, 4, 8, 16])
+        self.assertEqual(request.call_count, 5)
+        err = HTTPError("", 403, "", {}, None)
+        self.assertIsNone(retry_delay(err, 1, 0))
+        err.headers["Retry-After"] = "120"
+        self.assertEqual(retry_delay(err, 1, 0), 120)
+        err.headers["Retry-After"] = "Thu, 01 Jan 1970 00:02:00 GMT"
+        self.assertEqual(retry_delay(err, 1, 30), 90)
+        err.headers.update({"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "170"})
+        self.assertEqual(retry_delay(err, 1, 30), 141)
+
+    def test_checkpoint_per_attempt(self):
+        run = dict(id=42, head_sha="abc", display_title="test", run_attempt=1,
+                   status="completed", conclusion="success", updated_at="now", html_url="")
+        files = dict(total_count=1, artifacts=[dict(id=1, name="test")])
+        with patch.object(self.monitor, "request", side_effect=[
+                run, files, run, run | {"run_attempt": 2}, files]) as request:
+            self.monitor.check(42)
+            self.assertEqual(self.monitor.check(42)["artifacts"][0]["id"], 1)
+            self.assertEqual(self.monitor.check(42)["run_attempt"], 2)
+            self.assertEqual(request.call_count, 5)
