@@ -6,11 +6,13 @@ on:
       - 'scripts/**'
       - '.github/workflows/**'
       - 'configs/**'
+      - 'patches/**'
   pull_request:
     paths:
       - 'scripts/**'
       - '.github/workflows/**'
       - 'configs/**'
+      - 'patches/**'
   workflow_dispatch:
 
 permissions:
@@ -22,7 +24,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Test profiles and Build 7 ABI guards
+        run: python3 -B -m unittest discover -s scripts -p test_nexus.py -v
 
       - name: Check shell syntax
         shell: bash
