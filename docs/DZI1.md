@@ -59,3 +59,25 @@ check. A ZIP passing offline checks can still cause data loss or boot failure.
 No physical boot, Kernel Flasher installation, manager authentication, charging,
 radio, thermal or recovery result follows from host tests. Follow the
 [hardware validation and rollback protocol](HARDWARE-TESTS.md).
+
+## Build #15
+
+[Build #14](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50683895815)
+stopped at a missing generated SELinux header before the full compilation.
+[Build #15](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50684418713)
+generated the headers through the SELinux object dependency, then passed
+the targeted compile and full build. The runner reported BakaSU 35307,
+`v4.1.0-dca70aef@BakaSU`. The commit matches the source from the rc3
+manager run. No replacement tag or version string was injected.
+
+The downloaded artifact matched the GitHub SHA-256. The linked Image
+matched Module.symvers and the Build #7 comparison returned no differences.
+Two local assemblies were byte-identical. Compared with r2, only the Image,
+installer label and expected Image digest changed. The r3 installer retains
+the original device and partition checks. No hardware acceptance is claimed.
+
+| File | SHA-256 |
+|---|---|
+| Raw Actions artifact | `5dbc28a4650ed8458e7609324d2c40131bf55676a934c82ccbd63b9793594dbe` |
+| Image | `fb0eaa96c19fd9b4cf76faccb4d1d532db6a5398fef37cbb5e318a84f294ca44` |
+| Development ZIP | `0a521de9b4e310e9f0129206ffe5c54df7c611c9ed8d1f29d7c85e3893e361e6` |

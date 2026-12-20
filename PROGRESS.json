@@ -177,7 +177,7 @@
   },
   "dzi1_dispatch": {
     "sha": "9eefc71a87c6d6e63469017c3f0aa83c2589902e",
-    "status": "started",
+    "status": "success",
     "run": 50684418713
   },
   "manager_payload_check": {
@@ -210,5 +210,37 @@
     "stage": "targeted object",
     "reason": "missing generated SELinux header flask.h",
     "fix": "build SELinux avc.o first"
+  },
+  "packaging_ci": {
+    "run": 50684568832,
+    "conclusion": "success",
+    "host_tests": 18,
+    "hardware_tested": false
+  },
+  "dzi1_candidate": {
+    "run": 50684418713,
+    "profile": "dzi1-35307",
+    "conclusion": "success",
+    "sha": "9eefc71a87c6d6e63469017c3f0aa83c2589902e",
+    "offline_recheck": "passed",
+    "artifact_sha256": "5dbc28a4650ed8458e7609324d2c40131bf55676a934c82ccbd63b9793594dbe",
+    "image_sha256": "fb0eaa96c19fd9b4cf76faccb4d1d532db6a5398fef37cbb5e318a84f294ca44",
+    "identity": "v4.1.0-dca70aef@BakaSU",
+    "physical_boot": false
+  },
+  "dzi1_zip": {
+    "name": "Nexus-M14x-DZI1-5.15.211-BakaSU-35307-development.zip",
+    "sha256": "0a521de9b4e310e9f0129206ffe5c54df7c611c9ed8d1f29d7c85e3893e361e6",
+    "size": 21406885,
+    "readback": true,
+    "reassembly_identical": true,
+    "guards_preserved": true,
+    "boot_verified": false
+  },
+  "release_preparation": {
+    "tag": "m14x-dzi1-bakasu-35307-r3-dev",
+    "assets": 7,
+    "manifest_sha256": "4ef019154d5394da7c15d5ca94d5320794b2d306f23c32fa97657602f2e0b727",
+    "stable": false
   }
 }
