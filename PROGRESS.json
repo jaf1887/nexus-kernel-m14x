@@ -174,5 +174,41 @@
     "configuration": "effective DZI1 r2",
     "guard": "rejects old published Image",
     "run130_unchanged": true
+  },
+  "dzi1_dispatch": {
+    "sha": "183a265eb0727d2b33d1bb98749e653d57d5ce4b",
+    "status": "started",
+    "run": 50683895815
+  },
+  "manager_payload_check": {
+    "apk_hashes_matched": 5,
+    "unchanged_all_variants": [
+      "DEX",
+      "native libraries",
+      "assets"
+    ],
+    "binary_manifest": "different, requires semantic review"
+  },
+  "manager_manifest_check": {
+    "variants": 5,
+    "events_per_variant": 222,
+    "tag_or_attribute_differences": 0,
+    "signing_key": "independent",
+    "kernel_authentication": "unverified"
+  },
+  "packaging_guard": {
+    "verified_r2_guard": true,
+    "fixture_only": true,
+    "other_members_changed": 0,
+    "device_operation": false,
+    "host_tests": 18
+  },
+  "build14": {
+    "run": 50683895815,
+    "configuration": "passed",
+    "conclusion": "failure",
+    "stage": "targeted object",
+    "reason": "missing generated SELinux header flask.h",
+    "fix": "build SELinux avc.o first"
   }
 }

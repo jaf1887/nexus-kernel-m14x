@@ -33,5 +33,10 @@ kernel-src/scripts/config --file out/.config \
 build olddefconfig
 cp out/.config work/reports/resolved-nexus.config
 python3 -B scripts/dzi1.py out/.config
+# The standalone driver target does not depend on SELinux header generation.
+# avc.o owns that prerequisite in the pinned security/selinux/Makefile.
+build security/selinux/avc.o
+test -s out/security/selinux/flask.h
+test -s out/security/selinux/av_permissions.h
 # Catch mismatched interfaces before spending a full Image build.
 build -j"$(nproc)" drivers/kernelsu/supercall/dispatch.o
