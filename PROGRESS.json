@@ -374,5 +374,35 @@
     "simulated_success": 1,
     "simulated_write_failure": 1,
     "hardware_access": false
+  },
+  "recore85_review": {
+    "reference": "ReCore-Revamp_8.5_SM-M146B_signed.zip",
+    "matches_test1_reference": true,
+    "reference_boot_version": 4,
+    "driver_count": 297,
+    "kernel_imports": 13592,
+    "driver_imports": 1938,
+    "unresolved": 0,
+    "crc_mismatches": 0,
+    "mismatched_dzi1_partitions": [
+      "boot",
+      "vendor_boot",
+      "dtbo"
+    ],
+    "padding_only": false,
+    "init_boot_verified": false,
+    "installer_compatible": false,
+    "hardware_verified": false
+  },
+  "rom_warning": {
+    "public": true,
+    "release": 490469962,
+    "assets_changed": false
+  },
+  "firmware_preflight": {
+    "stock_dzi1_exit": 0,
+    "recore85_exit": 2,
+    "host_tests": 21,
+    "hardware_verified": false
   }
 }

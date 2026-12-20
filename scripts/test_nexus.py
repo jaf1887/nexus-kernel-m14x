@@ -251,3 +251,29 @@ class StockDrivers(unittest.TestCase):
                 check(drivers, table, stock, candidate, version)
         with self.assertRaises(ValueError):
             check({"consumer": drivers["consumer"]}, exports, stock, stock, magic)
+
+
+class Firmware(unittest.TestCase):
+    def test_incomplete_and_mixed(self):
+        from check_dzi1_firmware import STOCK, status
+        match = dict.fromkeys(STOCK, "DZI1")
+        self.assertEqual(status(match), 0)
+        self.assertEqual(status(match | {"init_boot.img": "missing"}), 3)
+        self.assertEqual(status(match | {"dtbo.img": "ReCore-Revamp 8.5"}), 2)
+        self.assertEqual(status({"boot.img": "DZI1"}), 3)
+
+    def test_reject_duplicate_or_oversize(self):
+        import tempfile
+        from check_dzi1_firmware import inspect
+        with tempfile.TemporaryDirectory() as d:
+            path = ROOT / d / "test.zip"
+            with zipfile.ZipFile(path, "w") as f:
+                f.writestr("boot.img", b"test")
+                f.writestr("./boot.img", b"test")
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                inspect(path)
+            with zipfile.ZipFile(path, "w") as f:
+                f.writestr("boot.img", b"test")
+                f.writestr("other/dtbo.img", b"ignored")
+            with patch("check_dzi1_firmware.STOCK", {"boot.img": (3, ""), "dtbo.img": (3, "")}):
+                self.assertEqual(inspect(path), {"boot.img": "oversize", "dtbo.img": "missing"})

@@ -148,3 +148,25 @@ paths with regular files, simulates properties and digest checks and stubs
 all recovery operations. It passed 20 pre-write rejection cases, a simulated
 success and a simulated write error. No actual recovery environment,
 partition writes, kernel startup or manager pairing were tested.
+
+## Firmware files and the ReCore-Revamp 8.5 port
+
+**The DZI1 r3 package is incompatible with the ReCore-Revamp 8.5 SM-M146B
+signed reference.** The port's boot, vendor_boot and dtbo contents differ
+even after trimming trailing zero bytes. The reference set did not include
+init_boot. All three available image hashes matched the reference metadata
+from [the earlier port-specific trial](https://github.com/jaf1887/nexus-kernel-m14x/releases/tag/m14x-bakasu-35308-recore85-test1).
+
+The port's vendor ramdisk lists 297 startup drivers. The original kernel
+control and the r3 Image both matched 13,592 kernel imports and 1,938
+driver imports, with zero unresolved references. This cannot establish
+partition compatibility. Do not substitute the r3 ZIP or bypass its checks.
+
+To compare a local directory or a ZIP containing top-level partition files,
+run `python3 -B scripts/check_dzi1_firmware.py FIRMWARE`. The tool reads
+only boot.img, vendor_boot.img, init_boot.img and dtbo.img. It never extracts
+members or accesses the phone. Exit 0 means all four files match the exact
+stock partition sizes and digests. Exit 2 indicates a mismatch or invalid
+input. Exit 3 means incomplete evidence without a known mismatch. Compressed
+Odin members, sparse images and nested folders are not decoded. A file
+match cannot prove the same bytes are installed on a phone.
