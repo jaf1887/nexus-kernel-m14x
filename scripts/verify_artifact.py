@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import zipfile
 
+from dzi1 import BAKASU, SOURCE, PROFILE, check_image
 from nexus_profile import BASE_SHA, check_baseline, fragment, parse, verify
 from reference_build7 import files
 from verify_build7 import (REFERENCE, compare, image_exports, inventory,
@@ -32,17 +33,23 @@ def checksums(archive, legacy):
 
 def audit(archive, legacy):
     checksums(archive, legacy)
-    baseline = archive.read("baseline-nexus.config")
     config = archive.read("kernel.config")
     profile = archive.read("optimization-profile.txt").decode().strip()
-    provenance = archive.read("run130-inputs.txt").decode().splitlines()
-    if [s for s in provenance if s.startswith("bakasu_commit=")] != ["bakasu_commit=" + BASE_SHA]:
-        raise ValueError("wrong source for selected profile")
-    check_baseline(baseline, BASE_SHA)
     if config != archive.read("resolved-nexus.config"):
         raise ValueError("configuration provenance mismatch")
-    cfg = "baseline" if profile in ("scheduler", "debug-stack") else profile
-    verify(parse(baseline.decode()), parse(config.decode()), fragment(cfg))
+    if profile == PROFILE:
+        inputs = archive.read("dzi1-inputs.txt").decode().splitlines()
+        if inputs[:2] != ["source_commit=" + SOURCE, "bakasu_commit=" + BAKASU]:
+            raise ValueError("wrong DZI1 source")
+        print(check_image(config, archive.read("Image")))
+    else:
+        baseline = archive.read("baseline-nexus.config")
+        provenance = archive.read("run130-inputs.txt").decode().splitlines()
+        if [s for s in provenance if s.startswith("bakasu_commit=")] != ["bakasu_commit=" + BASE_SHA]:
+            raise ValueError("wrong source for selected profile")
+        check_baseline(baseline, BASE_SHA)
+        cfg = "baseline" if profile in ("scheduler", "debug-stack") else profile
+        verify(parse(baseline.decode()), parse(config.decode()), fragment(cfg))
     exports, kernel = symvers(archive.read("Module.symvers").decode())
     image = archive.read("Image")
     if legacy:

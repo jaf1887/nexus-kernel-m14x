@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       optimization_profile:
-        description: 'Build #7 A/B experiment (raw artifacts only, do not flash)'
+        description: 'Run130 A/B or separate DZI1 experiment (raw artifacts only, do not flash)'
         type: choice
         required: true
         default: balanced
@@ -23,6 +23,7 @@ on:
           - zram-zstd
           - debug-stack
           - scheduler
+          - dzi1-35307
 
 permissions:
   contents: read
@@ -73,7 +74,12 @@ jobs:
             bash scripts/verify-source.sh kernel-src
           [[ -f kernel-src/arch/arm64/configs/m14x_defconfig ]]
 
+      - name: Configure original DZI1 r2 settings with BakaSU manager-run source
+        if: inputs.optimization_profile == 'dzi1-35307'
+        run: bash scripts/configure-dzi1.sh
+
       - name: Integrate pinned Run130 root, SUSFS, BBG and Droidspaces sources
+        if: inputs.optimization_profile != 'dzi1-35307'
         shell: bash
         run: |
           set -euo pipefail
@@ -85,6 +91,7 @@ jobs:
             bash scripts/integrate-run130.sh kernel-src
 
       - name: Check and isolate experimental source patches
+        if: inputs.optimization_profile != 'dzi1-35307'
         shell: bash
         env:
           PROFILE: ${{ inputs.optimization_profile }}
@@ -101,6 +108,7 @@ jobs:
           fi
 
       - name: Configure module-compatible release and required features
+        if: inputs.optimization_profile != 'dzi1-35307'
         shell: bash
         run: |
           set -euo pipefail
@@ -129,6 +137,7 @@ jobs:
           clang --version | head -n 1 > work/reports/compiler.txt
 
       - name: Apply and verify Nexus optimization experiment
+        if: inputs.optimization_profile != 'dzi1-35307'
         shell: bash
         env:
           PROFILE: ${{ inputs.optimization_profile || 'balanced' }}
@@ -188,6 +197,9 @@ jobs:
         run: |
           set -euo pipefail
           cmp out/.config work/reports/resolved-nexus.config
+          if grep -qx dzi1-35307 work/reports/optimization-profile.txt; then
+            python3 -B scripts/dzi1.py out/.config out/arch/arm64/boot/Image
+          fi
           awk '$3 ~ /^(_text|__start___ksymtab|__stop___ksymtab_gpl|__start___kcrctab)$/ {print}' \
             out/System.map > work/reports/export-boundaries.txt
           python3 -B scripts/verify_build7.py out work/reports/build7-delta.json

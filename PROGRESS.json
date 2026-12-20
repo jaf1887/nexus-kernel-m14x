@@ -160,5 +160,19 @@
     ],
     "physical_validation": "blocked",
     "release": false
+  },
+  "dzi1_reference": {
+    "archive": "1675bd5e4311b6bfbba7937f951a79178632b400457b5582e3e5865095b521a3",
+    "config": "492624394d6be7a05fd3b8eaf9798e069d9b21d476386522d24e620c3b3e1965",
+    "image": "f1bd64bb0b1caa0bd173721d022729bbdf5521839c83e54f10ad5dbb6d451c34",
+    "builtins_identical_to_build7": true,
+    "profile": "DZI1 r2 without SUSFS",
+    "boot_verified": false
+  },
+  "dzi1_source_trial": {
+    "source": "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f",
+    "configuration": "effective DZI1 r2",
+    "guard": "rejects old published Image",
+    "run130_unchanged": true
   }
 }

@@ -190,3 +190,22 @@ pswpout 420
                     self.end.replace("[lzo-rle] lz4", "lzo-rle [lz4]")):
             with self.assertRaises(ValueError):
                 summarize(self.start, end)
+
+class Dzi1(unittest.TestCase):
+    def test_compiler_fields_only(self):
+        from dzi1 import effective_digest
+        control = b"CONFIG_SECURITY_SELINUX=y\nCONFIG_CLANG_VERSION=180103\n"
+        self.assertEqual(effective_digest(control),
+                         effective_digest(control.replace(b"180103", b"230108")))
+        for change in (control.replace(b"=y", b"=n"), control + b"CONFIG_EXTRA=y\n"):
+            self.assertNotEqual(effective_digest(control), effective_digest(change))
+
+    def test_source_and_workflow(self):
+        from dzi1 import BAKASU, PROFILE, SOURCE
+        recipe = (ROOT / "scripts/configure-dzi1.sh").read_text()
+        workflow = (ROOT / ".github/workflows/jaf-run130-pinned.yml").read_text(encoding="utf8")
+        for pin in (BAKASU, SOURCE):
+            self.assertIn(pin, recipe)
+        self.assertIn("- " + PROFILE, workflow)
+        self.assertEqual(workflow.count("if: inputs.optimization_profile != '" + PROFILE + "'"), 4)
+        self.assertIn("--disable KSU_SUSFS", recipe)
