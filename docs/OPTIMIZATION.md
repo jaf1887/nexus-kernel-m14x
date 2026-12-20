@@ -18,6 +18,7 @@ Each dispatcher choice starts from Build #7. No profiles stack. Use Baseline as 
 | storage (storage-wbt alias) | BLK_WBT + BLK_WBT_MQ | Bound buffered write pressure. Check tail latency, write throughput and Samsung SSG interaction. |
 | zram-lz4 / zram-zstd | ZRAM default choice and derived string | Compare with baseline LZO-RLE. The Android swap service may choose its own compressor. Verify before benchmarking. |
 | scheduler | Two Linux stable scheduler fixes | Avoid loss of long PELT intervals and stale schedutil limits on policy restart. No EMS replacement or change to task placement policy. |
+| bakasu-35307 | Replace only the source pin with the verified manager build revision | Keep its one new option disabled. Compare the remaining config byte for byte against Build #7. No signer exceptions. |
 | debug-stack | Samsung debug driver only | Reduce crash-report stack use, preserve captured frames, and protect the first record boundary. Verify captured diagnostics without deliberately crashing a daily-use phone. |
 
 Every dispatch checks all config fragments independently with olddefconfig. Only the selected profile produces compiled artifacts. An unexpected setting stops the workflow. Scripts do not write runtime knobs.
@@ -71,13 +72,19 @@ fallback. Local tag availability can affect the embedded string.
 The [manager run](https://github.com/Baka-SU/BakaSU/actions/runs/48304846502)
 points to dca70aefe5dc9e3abc09f2998ac643ffc83fd60f. Its Kbuild identifies
 BakaSU. GitHub did not resolve the upstream v4.2.0-rc3 tag during review.
+The original Manager-release artifact SHA-256 was
+`a78e57e5af4142d74c3be44588a9b18b06b9255ffbce2ba66fcc0d14d292e3e8`.
+It matches the archive containing all five v4.2.0-rc3 35307 APKs.
+The kernel experiment follows that commit, without creating a replacement
+tag or overwriting the version string. The new disabled declaration is
+removed only in memory for the reference digest comparison.
 Treat source revisions and signatures as separate evidence. A matching
 display label does not establish trust or successful authentication.
 
 ## Source audit and decisions
 
 * Samsung source [906601a](https://github.com/devhunter1/android_kernel_samsung_s5e8535/tree/906601a25962356b037817ed5deaa483b44b9233), m14x_defconfig. The four later lineage-24.0 commits reviewed through 3d087b1 touch DRM UAPI and Samsung input DTS. Do not import these without display and touch validation.
-* The [pinned BakaSU Kbuild](https://github.com/Baka-SU/BakaSU/blob/239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb/kernel/Kbuild) assigns REPO_NAME to ReSukiSU and substitutes it into the version string. This explains Build #7's ReSukiSU 35171 log despite the BakaSU remote. The manager version is a different identifier. Authentication and runtime compatibility are unverified. Existing Run130 integration pins, including Project24 patches, Baseband Guard, DroidSpaces and SUSFS, are unchanged. No manager signature exception was added.
+* The [pinned BakaSU Kbuild](https://github.com/Baka-SU/BakaSU/blob/239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb/kernel/Kbuild) assigns REPO_NAME to ReSukiSU and substitutes it into the version string. This explains Build #7's ReSukiSU 35171 log despite the BakaSU remote. The manager version is a different identifier. Authentication and runtime compatibility are unverified. Only bakasu-35307 changes the BakaSU pin. Project24 patches, Baseband Guard, DroidSpaces and SUSFS pins are unchanged. No manager signature exception was added.
 * Scheduler backports credit Hui Su, Linux stable [244f03c](https://github.com/gregkh/linux/commit/244f03c7d9743a1fe6e0c59a6f6c66af9e132801) and [e2669c1](https://github.com/gregkh/linux/commit/e2669c1f99a49c0bacb7a122b60705b6d2ece7d2). Preserve the u64 period count. Use explicit update_lock operations for this older tree matching the governor attribute writer. No new lock on the per-tick path.
 * Samsung Electronics' sec_debug_extra_info.c had four linker warnings at 2,080–2,128 bytes. Remove one redundant frequency buffer, use one byte per EHLD flag plus terminator, allocate proc output in sleepable read context, and keep stack formatting out of the trace caller's frame. Splitting frames does not guarantee a lower cumulative stack peak. Keep all 128 entries. Avoid indexing before the buffer on an oversized first record. Never allocate in the hard-lockup handler.
 * Preserve EMS, energy model, UCLAMP groups, schedutil, no-HZ idle, HALO, RCU offload support, Mali DVFS/runtime PM/QoS, watchdog, charging and thermal governors. Task migration, IRQ placement, touch/app boosts, GPU floors, bus QoS and SurfaceFlinger hints need per-cluster traces and Power HAL ownership data. Do not hard-code CPU masks or override Samsung services.

@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 import zipfile
 
-from nexus_profile import BASE, fragment, parse, verify
+from nexus_profile import (BASE, BASE_SHA, MANAGER_PROFILE, MANAGER_SHA,
+                           baseline_digest, fragment, parse, verify)
 from reference_build7 import files
 from verify_build7 import (REFERENCE, compare, image_exports, inventory,
                            linked, sha, symvers)
@@ -34,10 +35,14 @@ def audit(archive, legacy):
     checksums(archive, legacy)
     baseline = archive.read("baseline-nexus.config")
     config = archive.read("kernel.config")
-    if sha(baseline) != BASE or config != archive.read("resolved-nexus.config"):
-        raise ValueError("configuration provenance mismatch")
     profile = archive.read("optimization-profile.txt").decode().strip()
-    cfg = "baseline" if profile in ("scheduler", "debug-stack") else profile
+    revision = MANAGER_SHA if profile == MANAGER_PROFILE else BASE_SHA
+    provenance = archive.read("run130-inputs.txt").decode().splitlines()
+    if [s for s in provenance if s.startswith("bakasu_commit=")] != ["bakasu_commit=" + revision]:
+        raise ValueError("wrong source for selected profile")
+    if baseline_digest(baseline, revision) != BASE or config != archive.read("resolved-nexus.config"):
+        raise ValueError("configuration provenance mismatch")
+    cfg = "baseline" if profile in ("scheduler", "debug-stack", MANAGER_PROFILE) else profile
     verify(parse(baseline.decode()), parse(config.decode()), fragment(cfg))
     exports, kernel = symvers(archive.read("Module.symvers").decode())
     image = archive.read("Image")

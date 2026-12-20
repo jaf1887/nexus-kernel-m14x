@@ -10,12 +10,26 @@ import zipfile
 
 from check_runs import Monitor, retry_delay
 from measure_m14x import summarize
-from nexus_profile import fragment, verify
+from nexus_profile import (BASE_SHA, MANAGER_SHA, NEW_DISABLED, baseline_digest,
+                           fragment, verify)
 from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
 class Profiles(unittest.TestCase):
+    def test_source_isolation(self):
+        data = b"CONFIG_SECURITY_SELINUX=y\n"
+        original = baseline_digest(data, BASE_SHA)
+        self.assertEqual(baseline_digest(data + NEW_DISABLED, MANAGER_SHA), original)
+        self.assertNotEqual(baseline_digest(data + NEW_DISABLED, BASE_SHA), original)
+        self.assertNotEqual(baseline_digest(data + NEW_DISABLED + b"CONFIG_EXTRA=y\n",
+                                            MANAGER_SHA), original)
+        for wrong in (data, data + NEW_DISABLED * 2, data + b"CONFIG_EXTRA=y\n"):
+            with self.assertRaises(ValueError):
+                baseline_digest(wrong, MANAGER_SHA)
+        with self.assertRaises(ValueError):
+            baseline_digest(data, "unknown")
+
     def test_fragments(self):
         self.assertEqual(fragment("baseline"), {})
         self.assertEqual(fragment("battery"), fragment("eco"))

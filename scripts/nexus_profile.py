@@ -7,6 +7,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "e5f9655d7f23b0bad7569a6ce64ddf84a312a09eea4a16dce1965cff0b7e37ec"
+MANAGER_PROFILE = "bakasu-35307"
+MANAGER_SHA = "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f"
+BASE_SHA = "239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb"
+NEW_DISABLED = b"# CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER is not set\n"
 ALIASES = {"battery": "eco", "storage-wbt": "storage"}
 
 
@@ -45,8 +49,24 @@ def verify(before, after, requested):
         raise ValueError(f"missed={sorted(missed)} unexpected={sorted(changed ^ requested.keys())}")
 
 
+def baseline_digest(data, revision):
+    if revision == MANAGER_SHA:
+        # This release adds one option. Only its disabled declaration may
+        # differ. Keep every other byte of the reference comparison intact.
+        lines = data.splitlines(keepends=True)
+        if lines.count(NEW_DISABLED) != 1:
+            raise ValueError("expected exactly one disabled option in manager-source config")
+        lines.remove(NEW_DISABLED)
+        data = b"".join(lines)
+    elif revision != BASE_SHA:
+        raise ValueError("unreviewed source revision")
+    return hashlib.sha256(data).hexdigest()
+
+
 def apply(source, output, baseline, profile):
-    if hashlib.sha256(baseline.read_bytes()).hexdigest() != BASE:
+    revision = subprocess.check_output(
+        ["git", "-C", source / "KernelSU", "rev-parse", "HEAD"], text=True).strip()
+    if baseline_digest(baseline.read_bytes(), revision) != BASE:
         raise ValueError("Build 7 baseline drift. Compare compiler and resolved config before proceeding.")
     cfg = output / ".config"
     cfg.write_bytes(baseline.read_bytes())

@@ -74,5 +74,12 @@
   "measurement_host_tests": {
     "tests_passed": 13,
     "physical_measurements": false
+  },
+  "source_audit": {
+    "manager_run": 48304846502,
+    "sha": "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f",
+    "archive_sha256": "a78e57e5af4142d74c3be44588a9b18b06b9255ffbce2ba66fcc0d14d292e3e8",
+    "variants": 5,
+    "baseline_changed": false
   }
 }
