@@ -1,7 +1,15 @@
-## Nexus Kernel change
+## Summary
+Problem, scope and why the change is appropriate.
 
-Describe the problem, scope and upstream attribution.
+## Evidence
+- Exact source revisions and upstream attribution:
+- Tests run (link output); note failed or unrun checks:
+- Compatibility impact and recovery/rollback considerations:
 
-- [ ] Identify configuration, source pin or ABI changes.
-- [ ] Link checks and distinguish compilation from physical testing.
-- [ ] Preserve warnings and remove private data.
+- [ ] Checked relevant documentation and known issues.
+- [ ] Preserved upstream licence/copyright notices.
+- [ ] Distinguished host/CI results from physical-device evidence.
+- [ ] Removed secrets, firmware archives, private logs and device identifiers.
+- [ ] Updated changelog/status/known issues if relevant.
+
+Do not describe an experimental build as flashable without the separate release gates.
