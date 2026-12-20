@@ -37,11 +37,6 @@
     "scheduler_patch": "applies to pinned files",
     "debug_patch": "reverse check passed on patched fixture"
   },
-  "request_debug-stack": {
-    "sha": "f1b6159c0b1efcc48c8dfca0a257a286d54466e0",
-    "status": "dispatched",
-    "run": 50645983931
-  },
   "builder_ci": {
     "run": 50645947065,
     "conclusion": "success",
@@ -66,11 +61,6 @@
     "olddefconfig": "all eight configuration fragments passed",
     "compile": "debug-stack"
   },
-  "request_scheduler": {
-    "sha": "f1b6159c0b1efcc48c8dfca0a257a286d54466e0",
-    "status": "dispatched",
-    "run": 50646390028
-  },
   "measurement_host_tests": {
     "tests_passed": 13,
     "physical_measurements": false
@@ -81,11 +71,6 @@
     "archive_sha256": "a78e57e5af4142d74c3be44588a9b18b06b9255ffbce2ba66fcc0d14d292e3e8",
     "variants": 5,
     "baseline_changed": false
-  },
-  "request_bakasu-35307": {
-    "sha": "d9a157369ae8462217efd678e1fc69b4346cc33c",
-    "status": "dispatched",
-    "run": 50647890358
   },
   "source_ci": {
     "host_tests": 14,
@@ -122,7 +107,58 @@
   },
   "build12": {
     "run": 50647890358,
-    "configuration": "passed",
-    "status": "compiling"
+    "profile": "bakasu-35307",
+    "sha": "d9a157369ae8462217efd678e1fc69b4346cc33c",
+    "conclusion": "failure",
+    "artifact_sha256": "65aba949dde5f051b8e69fe05145b1a6a28e413ea59497f9e4f8a6954482a3c5",
+    "stage": "compile",
+    "reason": "Incompatible BakaSU and pinned SUSFS interfaces",
+    "image": false
+  },
+  "build10": {
+    "run": 50646390028,
+    "profile": "scheduler",
+    "sha": "f1b6159c0b1efcc48c8dfca0a257a286d54466e0",
+    "conclusion": "success",
+    "artifact_sha256": "10839430c5e8ddd8904cd0d5cbc84517c445e6b0b03338177315263fe2b293d1",
+    "image_sha256": "d63f08ab14897045075883bf9c4ded7b715d02639a3a9a3b74067d04feb09468",
+    "stack_warnings": 4,
+    "offline_recheck": "passed"
+  },
+  "build13": {
+    "run": 50648874201,
+    "profile": "debug-stack",
+    "sha": "dae649bdacb2e10ffab95333dda15da2395d8994",
+    "conclusion": "success",
+    "artifact_sha256": "97fe867cde33908983ca24448b513243cf848eaa4c53e42564db835de79c9988",
+    "image_sha256": "2fe122f66d16ebfa63c29ee2dfbfdc3e7df3d609f32715d1b75db14d93f8ab2a",
+    "stack_warnings": 0,
+    "offline_recheck": "passed"
+  },
+  "integration_decision": {
+    "excluded_run": 50647890358,
+    "reason": "source dependency mismatch",
+    "preserved_source": "239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb",
+    "manager_authentication": "unverified",
+    "hardware": "untested"
+  },
+  "final_checks": {
+    "offline_reverified": [
+      8,
+      10,
+      13
+    ],
+    "host_tests": 14,
+    "workflow_lint": "passed",
+    "configuration_only": [
+      "eco",
+      "memory",
+      "storage",
+      "turbo",
+      "zram-lz4",
+      "zram-zstd"
+    ],
+    "physical_validation": "blocked",
+    "release": false
   }
 }

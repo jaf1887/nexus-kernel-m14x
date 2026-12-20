@@ -18,7 +18,6 @@ Each dispatcher choice starts from Build #7. No profiles stack. Use Baseline as 
 | storage (storage-wbt alias) | BLK_WBT + BLK_WBT_MQ | Bound buffered write pressure. Check tail latency, write throughput and Samsung SSG interaction. |
 | zram-lz4 / zram-zstd | ZRAM default choice and derived string | Compare with baseline LZO-RLE. The Android swap service may choose its own compressor. Verify before benchmarking. |
 | scheduler | Two Linux stable scheduler fixes | Avoid loss of long PELT intervals and stale schedutil limits on policy restart. No EMS replacement or change to task placement policy. |
-| bakasu-35307 | Replace only the source pin with the verified manager build revision | Keep its one new option disabled. Compare the remaining config byte for byte against Build #7. No signer exceptions. |
 | debug-stack | Samsung debug driver only | Reduce crash-report stack use, preserve captured frames, and protect the first record boundary. Verify captured diagnostics without deliberately crashing a daily-use phone. |
 
 Every dispatch checks all config fragments independently with olddefconfig. Only the selected profile produces compiled artifacts. An unexpected setting stops the workflow. Scripts do not write runtime knobs.
@@ -30,6 +29,27 @@ Every dispatch checks all config fragments independently with olddefconfig. Only
 3. Download the raw experimental evidence. Check the job conclusion first. Failed jobs can include partial files. Run `sha256sum -c SHA256SUMS` inside the extracted folder. Inspect optimization-profile.txt, input hashes, baseline and resolved configs, delta files, compiler/build logs, Module.symvers and build7-delta.json. Uploaded evidence expires after seven days. Keep artifacts private and out of Git.
 4. Run `python3 -B -m unittest discover -s scripts -p test_nexus.py -v` for fixture tests. Recreate the reference with `python3 -B scripts/reference_build7.py PATH_TO_ORIGINAL_EXPERIMENTAL_7_ZIP`. Only the original archive digest is accepted. The committed JSON contains public symbols, module contract hashes and hardware tree digests. Build #7 omitted Module.symvers. Its exact Image supplies 7,946 built-in CRCs via PREL32 tables. The 298 modules supply versioned imports, direct dependencies and vermagic. No claim is made about unused module-only exports in #7.
 5. On a fresh Linux output tree run `python3 -B scripts/verify_build7.py out delta.json`. The check compares the linked Image to the build's Module.symvers, verifies imports and direct dependencies, and checks tree headers and exact Build #7 hashes (149 DTBs and 20 DTBOs including three m14x overlays). A changed CRC, module contract, tree or file inventory requires investigation. This does not test overlay application on the actual board or stock vendor module loading.
+
+## Validation results
+
+The results below describe separate experiments. There is no combined build.
+Use [PROGRESS.json](../PROGRESS.json) for run IDs and artifact digests.
+
+| Experiment | Outcome | Evidence |
+|---|---|---|
+| Baseline #7 | Reference | 7,946 built-in CRCs, 298 module contracts and 169 device trees. |
+| [Balanced #8](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50606544220) | Passed | MGLRU default and efficient workqueues together. No contract drift. |
+| [Samsung debug #9](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50645983931) | Rejected | One changed import set and one remaining stack warning. |
+| [Scheduler #10](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50646390028) | Passed | Two scheduler fixes with zero configuration or contract changes. Four Samsung warnings as in #7. |
+| [Source trial #11](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50647214659) | Rejected | Configuration drift stopped compilation. |
+| [Source trial #12](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50647890358) | Rejected | Configuration passed. BakaSU and SUSFS interfaces incompatible. No Image. |
+| [Samsung debug #13](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50648874201) | Passed | Zero stack frame warnings in sec_debug_extra_info.c. Unchanged module imports, dependencies, vermagic, built-in CRCs and tree hashes. |
+| Eco, Memory, Storage, Turbo, LZ4 and ZSTD individually | Configuration only | Pinned Kconfig accepted the requested deltas. Independent Images and runtime results remain unverified. |
+
+The three successful experimental artifacts also passed offline archive checks.
+Within the Samsung diagnostics experiment, the reduced warning count is a
+compiler result. It does not measure peak kernel stack use on hardware.
+Review the [test protocol](HARDWARE-TESTS.md) before any device evaluation.
 
 ## Balanced result
 
@@ -75,20 +95,25 @@ BakaSU. GitHub did not resolve the upstream v4.2.0-rc3 tag during review.
 The original Manager-release artifact SHA-256 was
 `a78e57e5af4142d74c3be44588a9b18b06b9255ffbce2ba66fcc0d14d292e3e8`.
 It matches the archive containing all five v4.2.0-rc3 35307 APKs.
-The kernel experiment follows that commit, without creating a replacement
-tag or hard-coding a release number. [Build #11](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50647214659)
-stopped before compilation. The saved configuration changed one version
-format, one comment and one disabled declaration. Preserve the original
-format so the source name stays visible. Only the specific comment and
-disabled declaration are normalized in memory for the baseline digest.
-No assignment is ignored.
+The revision experiment stopped at configuration in #11. The retry
+restored the original full-name format, preserved all effective Build #7
+values and accounted for a renamed comment and a new disabled declaration.
+In #12 the kernel compiler reported a missing interface between this
+revision and the pinned SUSFS dependency in dispatch.c. The log identified
+v4.1.0-dca70aef@BakaSU. No kernel was produced. The incompatible choice
+was removed from dispatch after #12. The failed experiment is preserved
+at [d9a1573](https://github.com/jaf1887/nexus-kernel-m14x/commit/d9a157369ae8462217efd678e1fc69b4346cc33c).
+The active workflow again requires the exact Build #7 digest. A compatible,
+reviewed source pair is needed before retrying. Do not infer an rc3 kernel
+from the manager version.
+
 Treat source revisions and signatures as separate evidence. A matching
 display label does not establish trust or successful authentication.
 
 ## Source audit and decisions
 
 * Samsung source [906601a](https://github.com/devhunter1/android_kernel_samsung_s5e8535/tree/906601a25962356b037817ed5deaa483b44b9233), m14x_defconfig. The four later lineage-24.0 commits reviewed through 3d087b1 touch DRM UAPI and Samsung input DTS. Do not import these without display and touch validation.
-* The [pinned BakaSU Kbuild](https://github.com/Baka-SU/BakaSU/blob/239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb/kernel/Kbuild) assigns REPO_NAME to ReSukiSU and substitutes it into the version string. This explains Build #7's ReSukiSU 35171 log despite the BakaSU remote. The manager version is a different identifier. Authentication and runtime compatibility are unverified. Only bakasu-35307 changes the BakaSU pin. Project24 patches, Baseband Guard, DroidSpaces and SUSFS pins are unchanged. No manager signature exception was added.
+* The [pinned BakaSU Kbuild](https://github.com/Baka-SU/BakaSU/blob/239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb/kernel/Kbuild) assigns REPO_NAME to ReSukiSU and substitutes it into the version string. This explains Build #7's ReSukiSU 35171 log despite the BakaSU remote. The manager version is a different identifier. Authentication and runtime compatibility are unverified. All active profiles retain the Build #7 BakaSU revision. Project24 patches, Baseband Guard, DroidSpaces and SUSFS pins are unchanged. No manager signature exception was added.
 * Scheduler backports credit Hui Su, Linux stable [244f03c](https://github.com/gregkh/linux/commit/244f03c7d9743a1fe6e0c59a6f6c66af9e132801) and [e2669c1](https://github.com/gregkh/linux/commit/e2669c1f99a49c0bacb7a122b60705b6d2ece7d2). Preserve the u64 period count. Use explicit update_lock operations for this older tree matching the governor attribute writer. No new lock on the per-tick path.
 * Samsung Electronics' sec_debug_extra_info.c had four linker warnings at 2,080–2,128 bytes. Remove one redundant frequency buffer, use one byte per EHLD flag plus terminator, stream complete records to the per-reader seq_file, and keep register and stack formatting out of the trace caller's frame. Splitting frames does not guarantee a lower cumulative stack peak. Keep all 128 entries. Avoid indexing before the buffer on an oversized first record. Never allocate in the hard-lockup handler.
 * Preserve EMS, energy model, UCLAMP groups, schedutil, no-HZ idle, HALO, RCU offload support, Mali DVFS/runtime PM/QoS, watchdog, charging and thermal governors. Task migration, IRQ placement, touch/app boosts, GPU floors, bus QoS and SurfaceFlinger hints need per-cluster traces and Power HAL ownership data. Do not hard-code CPU masks or override Samsung services.

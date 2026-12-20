@@ -4,6 +4,10 @@
 
 ### Experimental optimization suite
 
+- Verified Balanced #8, scheduler #10 and Samsung debug #13 against the same Build #7 contracts. Resolved four Samsung stack-frame warnings in #13.
+- Rejected the manager source experiment after #12 failed to compile with the pinned dependencies. Removed its dispatch choice. No automatic integration or release.
+- Added rate-limited Actions checks with persistent checkpoints and an offline comparison of matched hardware snapshots.
+
 - Recovered the Build 7 export, module and tree reference. Check linked Image CRCs, imports, dependencies and every device-tree digest.
 - Split Eco, Balanced, Memory, Turbo, Storage and compressor experiments into independently checked fragments. Preserve battery and storage-wbt aliases.
 - Isolated PELT and schedutil fixes from Samsung diagnostics changes. Neither patch is part of Baseline.

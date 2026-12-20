@@ -23,7 +23,6 @@ on:
           - zram-zstd
           - debug-stack
           - scheduler
-          - bakasu-35307
 
 permissions:
   contents: read
@@ -38,8 +37,8 @@ jobs:
     timeout-minutes: 120
     env:
       SOURCE_SHA: 906601a25962356b037817ed5deaa483b44b9233
-      # Only the explicit source experiment uses the manager run's revision.
-      BAKASU_SHA: ${{ inputs.optimization_profile == 'bakasu-35307' && 'dca70aefe5dc9e3abc09f2998ac643ffc83fd60f' || '239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb' }}
+      # Build 12 rejected the manager-run revision. See docs/OPTIMIZATION.md.
+      BAKASU_SHA: 239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb
       SUSFS_SHA: 7af04b08f86a5f811cbea28805f96d52368e005f
       BBG_SHA: a54e0dc6cf0aff4dd87fec49644a02d2eb612905
       PATCHES_SHA: 82c26549197e0288167514c4054e503049bc1051
@@ -114,12 +113,6 @@ jobs:
             --set-str LOCALVERSION '@jaf1887' \
             --enable KSU --enable KSU_SUSFS \
             --enable BBG --enable MODULES --enable MODVERSIONS
-          if [[ "$BAKASU_SHA" == dca70aefe5dc9e3abc09f2998ac643ffc83fd60f ]]; then
-            # Preserve the old effective configuration. No new feature opt-in.
-            kernel-src/scripts/config --file "$cfg" \
-              --disable KSU_SUSFS_PRIORITY_UID_FILTER \
-              --set-str KSU_FULL_NAME_FORMAT '%TAG_NAME%-%COMMIT_SHA%@%REPO_NAME%'
-          fi
           lsm="$(sed -n 's/^CONFIG_LSM="\([^"]*\)"/\1/p' "$cfg")"
           [[ -n "$lsm" ]] || { echo 'Missing CONFIG_LSM' >&2; exit 3; }
           if [[ ",$lsm," != *",baseband_guard,"* ]]; then
@@ -163,7 +156,7 @@ jobs:
 
           # Resolve every fragment independently. Only the requested one is compiled.
           case "$PROFILE" in
-            scheduler|debug-stack|bakasu-35307) PROFILE=baseline ;;
+            scheduler|debug-stack) PROFILE=baseline ;;
             battery) PROFILE=eco ;;
             storage-wbt) PROFILE=storage ;;
           esac

@@ -10,27 +10,20 @@ import zipfile
 
 from check_runs import Monitor, retry_delay
 from measure_m14x import summarize
-from nexus_profile import (BASE_SHA, MANAGER_SHA, NEW_DISABLED, baseline_digest,
-                           fragment, verify)
+from nexus_profile import BASE_SHA, ROOT, check_baseline, fragment, verify
 from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
 class Profiles(unittest.TestCase):
     def test_source_isolation(self):
-        data = (b"CONFIG_SECURITY_SELINUX=y\n"
-                b"# ReSukiSU will check EVERY hooks in kernel compile process\n")
-        new = data.replace(b"ReSukiSU", b"BakaSU") + NEW_DISABLED
-        original = baseline_digest(data, BASE_SHA)
-        self.assertEqual(baseline_digest(new, MANAGER_SHA), original)
-        self.assertNotEqual(baseline_digest(new, BASE_SHA), original)
-        self.assertNotEqual(baseline_digest(new + b"CONFIG_EXTRA=y\n", MANAGER_SHA), original)
-        for wrong in (data, new + NEW_DISABLED, data + NEW_DISABLED,
-                      new.replace(NEW_DISABLED, b"CONFIG_EXTRA=y\n")):
-            with self.assertRaises(ValueError):
-                baseline_digest(wrong, MANAGER_SHA)
-        with self.assertRaises(ValueError):
-            baseline_digest(data, "unknown")
+        workflow = (ROOT / ".github/workflows/jaf-run130-pinned.yml").read_text(encoding="utf8")
+        self.assertIn("BAKASU_SHA: " + BASE_SHA, workflow)
+        self.assertNotIn("- bakasu-35307", workflow)
+        with self.assertRaisesRegex(ValueError, "source revision"):
+            check_baseline(b"", "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f")
+        with self.assertRaisesRegex(ValueError, "baseline drift"):
+            check_baseline(b"CONFIG_UNEXPECTED=y", BASE_SHA)
 
     def test_fragments(self):
         self.assertEqual(fragment("baseline"), {})

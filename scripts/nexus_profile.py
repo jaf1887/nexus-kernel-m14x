@@ -7,10 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "e5f9655d7f23b0bad7569a6ce64ddf84a312a09eea4a16dce1965cff0b7e37ec"
-MANAGER_PROFILE = "bakasu-35307"
-MANAGER_SHA = "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f"
 BASE_SHA = "239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb"
-NEW_DISABLED = b"# CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER is not set\n"
 ALIASES = {"battery": "eco", "storage-wbt": "storage"}
 
 
@@ -49,29 +46,17 @@ def verify(before, after, requested):
         raise ValueError(f"missed={sorted(missed)} unexpected={sorted(changed ^ requested.keys())}")
 
 
-def baseline_digest(data, revision):
-    if revision == MANAGER_SHA:
-        # Build 11 adds one disabled declaration and renames one help
-        # comment. Never normalize a Kconfig assignment or the actual file.
-        lines = data.splitlines(keepends=True)
-        if lines.count(NEW_DISABLED) != 1:
-            raise ValueError("expected exactly one disabled option in manager-source config")
-        lines.remove(NEW_DISABLED)
-        renamed = b"# BakaSU will check EVERY hooks in kernel compile process\n"
-        if lines.count(renamed) != 1:
-            raise ValueError("unexpected source comment")
-        lines[lines.index(renamed)] = renamed.replace(b"BakaSU", b"ReSukiSU")
-        data = b"".join(lines)
-    elif revision != BASE_SHA:
+def check_baseline(data, revision):
+    if revision != BASE_SHA:
         raise ValueError("unreviewed source revision")
-    return hashlib.sha256(data).hexdigest()
+    if hashlib.sha256(data).hexdigest() != BASE:
+        raise ValueError("Build 7 baseline drift. Compare compiler and resolved config before proceeding.")
 
 
 def apply(source, output, baseline, profile):
     revision = subprocess.check_output(
         ["git", "-C", source / "KernelSU", "rev-parse", "HEAD"], text=True).strip()
-    if baseline_digest(baseline.read_bytes(), revision) != BASE:
-        raise ValueError("Build 7 baseline drift. Compare compiler and resolved config before proceeding.")
+    check_baseline(baseline.read_bytes(), revision)
     cfg = output / ".config"
     cfg.write_bytes(baseline.read_bytes())
     requested = fragment(profile)
