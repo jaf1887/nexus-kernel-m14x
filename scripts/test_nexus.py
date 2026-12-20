@@ -226,3 +226,28 @@ class Packaging(unittest.TestCase):
             installer(b"modified", b"old", b"new")
         with self.assertRaises(ValueError):
             assemble(b"wrong template", b"new")
+
+
+class StockDrivers(unittest.TestCase):
+    def test_versioned_dependencies(self):
+        from audit_dzi1_stock import compare as check
+        info = {"depends": "bridge-driver", "vermagic": "old SMP modversions arm64"}
+        refs = {"module_layout": 1, "helper": 2}
+        drivers = {"consumer": (info, refs),
+                   "bridge_driver": (info | {"depends": ""}, {"module_layout": 1})}
+        stock = {"module_layout": 1}
+        exports = {"helper": ("bridge_driver", 2)}
+        magic = "new SMP modversions arm64"
+        self.assertEqual(check(drivers, exports, stock, stock, magic), (2, 1))
+        for table, candidate, version in [
+            ({}, stock, magic),
+            ({"helper": ("bridge_driver", 3)}, stock, magic),
+            ({"helper": ("wrong_provider", 2)}, stock, magic),
+            (exports, {"module_layout": 4}, magic),
+            (exports, stock | {"helper": 2}, magic),
+            (exports, stock, "new UP modversions arm64"),
+        ]:
+            with self.assertRaises(ValueError):
+                check(drivers, table, stock, candidate, version)
+        with self.assertRaises(ValueError):
+            check({"consumer": drivers["consumer"]}, exports, stock, stock, magic)

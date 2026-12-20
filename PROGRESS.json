@@ -358,5 +358,21 @@
     "nexus_certificates_accepted_by_static_check": 0,
     "device_connected": false,
     "hardware_verified": false
+  },
+  "stock_r3_recheck": {
+    "stock_modules": 297,
+    "stock_driver_exports": 2389,
+    "kernel_imports": 13633,
+    "driver_imports": 1942,
+    "partition_digests": 4,
+    "physical_boot": false,
+    "vermagic_suffix": "match",
+    "release_prefix": "different"
+  },
+  "installer_simulation": {
+    "prewrite_rejections": 20,
+    "simulated_success": 1,
+    "simulated_write_failure": 1,
+    "hardware_access": false
   }
 }

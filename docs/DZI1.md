@@ -117,3 +117,34 @@ reference 0x0222dd63, 5,407 different shared CRCs and four missing reference
 exports. The installer lacked do.devicecheck=1. Do not substitute this Image
 or its modules on DZI1. The r3 Image matched all 7,946 reference CRCs.
 Upstream changes require review before adoption.
+
+## Direct r3 stock check
+
+The exact published ZIP was compared with Build #15 and a private DZI1
+firmware extraction. Stock boot, init_boot, vendor_boot and dtbo digests
+match the installer. All 297 stock drivers were inspected. Each of 13,633
+kernel imports matched both the stock kernel and the r3 Image. All 1,942
+driver-to-driver imports resolved to a declared provider with a matching
+CRC among 2,389 driver exports. No stock module was loaded.
+
+The stock modules report 5.15.197 while r3 reports 5.15.211. The pinned
+[Samsung loader](https://github.com/devhunter1/android_kernel_samsung_s5e8535/blob/906601a25962356b037817ed5deaa483b44b9233/kernel/module.c)
+uses the vermagic suffix when version records are present. Every tested
+module had those records and the same suffix. This checks versioned
+symbols only. It cannot establish driver behavior, signing enforcement,
+load order, firmware compatibility or safe physical boot.
+
+Run on Linux with kmod and the original Build #15 archive. STOCK must
+contain boot-f/{boot,init_boot,vendor_boot,dtbo}.img,
+stock-f-modules/lib/modules and m14-tree/vendor_dlkm/lib/modules.
+
+```sh
+python3 -B scripts/audit_dzi1_stock.py "$STOCK" "$R3_ZIP" "$BUILD15_ZIP"
+python3 -B scripts/test_dzi1_installer.py "$R3_ZIP"
+```
+
+The installer harness accepts only the pinned release. It replaces block
+paths with regular files, simulates properties and digest checks and stubs
+all recovery operations. It passed 20 pre-write rejection cases, a simulated
+success and a simulated write error. No actual recovery environment,
+partition writes, kernel startup or manager pairing were tested.
