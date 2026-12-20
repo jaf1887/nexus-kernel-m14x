@@ -4,4 +4,4 @@ Linux contributors maintain the kernel. Samsung contributors and devhunter1 supp
 
 The Samsung tree at 906601a specifies GPL version 2 only with the Linux syscall note in COPYING. BakaSU at 239e1e8 includes GPL v2 in kernel/LICENSE. Check userspace and artwork separately. Preserve file-level notices, modification history and applicable licence texts. For binary distribution, provide complete corresponding source including modifications, configuration and build scripts under the applicable GPL terms. A link to an unmodified upstream branch alone is insufficient.
 
-This repository describes integration and testing. No blanket licence grant is inferred for independent material. Check each patch and dependency before redistribution.
+This repository describes integration and testing. Original maintainer-owned kernel-specific scripts and modifications are licensed GPL-2.0-only under the [licence text](../LICENSE), with the exclusions and upstream obligations in [licensing scope](LICENSING.md). Check each patch, dependency, artwork and other inherited material before redistribution; this grant is not a blanket relicensing.
