@@ -81,14 +81,20 @@ Preserve upstream copyright and licence notices. Remove device identifiers, cred
 
 Keep the numbered experimental bundle together. The separate diagnostics and config downloads help isolate failures without downloading an Image. Follow the [test protocol](docs/TESTING.md) and [rollback gates](docs/ROLLBACK_AND_FLASH_GATES.md). Root privileges increase the impact of a compromised app. A mismatched boot image can cause data loss or leave the device unable to start.
 
+## Public development and release readiness
+
+The maintainer welcomes reproducible source and documentation contributions. Review the [maintainer guide](docs/MAINTAINER_GUIDE.md) for triage and evidence standards, and the [release checklist](docs/RELEASE_CHECKLIST.md) before proposing any release. A historical successful experimental Image build is not validation of the current integration on real hardware.
+
+Original maintainer-owned kernel-specific scripts and modifications are licensed GPL-2.0-only; [licensing scope](docs/LICENSING.md) clarifies exclusions and third-party obligations.
+
 ## Project resources
 
 | For | Start here |
 | --- | --- |
 | Students | [Project overview](docs/PROJECT_OVERVIEW.md) · [Classroom presentation](docs/presentation/NEXUS_KERNEL_PROJECT.md) |
 | Builders | [Build guide](docs/BUILD_GUIDE.md) · [Source manifest](docs/wiki/Sources.md) · [Migration record](docs/REBRANDING_MIGRATION.md) |
-| Contributors | [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) |
-| Redistributors | [Upstream authors and licensing](docs/UPSTREAM_CREDITS.md) · [Branding](docs/BRANDING.md) |
+| Contributors | [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Maintainer guide](docs/MAINTAINER_GUIDE.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) |
+| Redistributors | [Upstream credits](docs/UPSTREAM_CREDITS.md) · [GPL-2.0-only scope](docs/LICENSING.md) · [Licence text](LICENSE) · [Branding](docs/BRANDING.md) |
 
 ---
 
