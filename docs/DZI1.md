@@ -81,3 +81,18 @@ the original device and partition checks. No hardware acceptance is claimed.
 | Raw Actions artifact | `5dbc28a4650ed8458e7609324d2c40131bf55676a934c82ccbd63b9793594dbe` |
 | Image | `fb0eaa96c19fd9b4cf76faccb4d1d532db6a5398fef37cbb5e318a84f294ca44` |
 | Development ZIP | `0a521de9b4e310e9f0129206ffe5c54df7c611c9ed8d1f29d7c85e3893e361e6` |
+
+## Published development assets
+
+The [public r3 prerelease](https://github.com/jaf1887/nexus-kernel-m14x/releases/tag/m14x-dzi1-bakasu-35307-r3-dev)
+provides the development ZIP, five Nexus Manager variants and a checksum
+manifest. All seven anonymous downloads matched the local files. No handset
+was connected for physical acceptance. **Do not flash.**
+
+On 20 December 2026 the [Project-24 Run132 release](https://github.com/MrPankaj24/Project-24/releases/tag/P24-m14x-BakaSU-Run132)
+reported the same Linux 5.15.211 base. Its m14x BakaSU ZIP digest matched
+GitHub metadata. The Image had module_layout 0xb2f05a4c versus the DZI1
+reference 0x0222dd63, 5,407 different shared CRCs and four missing reference
+exports. The installer lacked do.devicecheck=1. Do not substitute this Image
+or its modules on DZI1. The r3 Image matched all 7,946 reference CRCs.
+Upstream changes require review before adoption.

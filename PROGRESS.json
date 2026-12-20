@@ -242,5 +242,67 @@
     "assets": 7,
     "manifest_sha256": "4ef019154d5394da7c15d5ca94d5320794b2d306f23c32fa97657602f2e0b727",
     "stable": false
+  },
+  "github_dzi1": {
+    "release": 490469962,
+    "tag": "m14x-dzi1-bakasu-35307-r3-dev",
+    "draft": false,
+    "prerelease": true,
+    "target": "3e358f82c79432813817ef1bb88e6e4cbde8b567",
+    "verified_assets": [
+      "Nexus-M14x-DZI1-5.15.211-BakaSU-35307-development.zip",
+      "NexusManager-35307-arm64-v8a.apk",
+      "NexusManager-35307-armeabi-v7a.apk",
+      "NexusManager-35307-riscv64.apk",
+      "NexusManager-35307-universal.apk",
+      "NexusManager-35307-x86_64.apk",
+      "SHA256SUMS-release.txt"
+    ]
+  },
+  "public_release_verification": {
+    "url": "https://github.com/jaf1887/nexus-kernel-m14x/releases/tag/m14x-dzi1-bakasu-35307-r3-dev",
+    "published": "2026-12-20T22:37:34Z",
+    "tag_commit": "3e358f82c79432813817ef1bb88e6e4cbde8b567",
+    "asset_hashes_verified": 7,
+    "stable": false
+  },
+  "public_downloads": [
+    "Nexus-M14x-DZI1-5.15.211-BakaSU-35307-development.zip",
+    "NexusManager-35307-arm64-v8a.apk",
+    "NexusManager-35307-armeabi-v7a.apk",
+    "NexusManager-35307-riscv64.apk",
+    "NexusManager-35307-universal.apk",
+    "NexusManager-35307-x86_64.apk",
+    "SHA256SUMS-release.txt"
+  ],
+  "daily_review": {
+    "legacy_workflow": "active",
+    "local_r3_check": "08:30 local device time",
+    "project24_head": "dbd932715aceca859d669e9dbc25f3497f6c7fd3",
+    "project24_tag": "P24-m14x-BakaSU-Run132",
+    "project24_archive": "sha256:6f0dfd41653e90fd322602dffe799fee4229c7786f7802e044a85b4e5770ba7c",
+    "auto_merge": false
+  },
+  "comparison_132": {
+    "upstream": {
+      "image_sha": "9649e25112606010130bde754cee6019ce452b697ef7996c870de1bacb0642a4",
+      "module_layout": "0xb2f05a4c",
+      "exports": 15692,
+      "device_check": false,
+      "linux": "5.15.211",
+      "mismatched_shared_crcs": 5407,
+      "missing_reference_exports": 4,
+      "selinux": true
+    },
+    "nexus": {
+      "image_sha": "fb0eaa96c19fd9b4cf76faccb4d1d532db6a5398fef37cbb5e318a84f294ca44",
+      "module_layout": "0x222dd63",
+      "exports": 7946,
+      "device_check": true,
+      "linux": "5.15.211",
+      "mismatched_shared_crcs": 0,
+      "missing_reference_exports": 0,
+      "selinux": true
+    }
   }
 }
