@@ -653,3 +653,32 @@ class KernelFlasher(unittest.TestCase):
             (root / "boot.img").write_bytes(raw + b"bad")
             with self.assertRaises(ValueError):
                 k.check_backups(root, hashes)
+
+
+class BackupLayout(unittest.TestCase):
+    def test_full_payload_tail_and_manifest(self):
+        import tempfile
+        from pathlib import Path
+        import audit_recore18 as a
+        with tempfile.TemporaryDirectory() as d, patch.multiple(
+                a, STOCK={"boot.img": (6, sha(b"oldend")), "init_boot.img": (4, sha(b"init"))},
+                PORT={"boot.img": sha(b"rom")}, PORT_LENGTH={"boot.img": 3}):
+            stock, ref, backup = (Path(d) / name for name in ("stock", "ref", "backup"))
+            for path in (stock, ref, backup):
+                path.mkdir()
+            (stock / "boot.img").write_bytes(b"oldend")
+            (ref / "boot.img").write_bytes(b"rom")
+            for path in (stock, backup):
+                (path / "init_boot.img").write_bytes(b"init")
+            for data in (b"romend", b"rom", b"romXYZ", b"oldend"):
+                (backup / "boot.img").write_bytes(data)
+                (backup / "backup.json").write_text(json.dumps({
+                    "hashAlgorithm": "SHA-256", "hashes": {"boot": sha(data), "init_boot": sha(b"init")}}))
+                if data == b"romend":
+                    a.verify_backup_layout(backup, stock, ref)
+                else:
+                    with self.assertRaises(ValueError):
+                        a.verify_backup_layout(backup, stock, ref)
+            (backup / "boot.img").write_bytes(b"romend")
+            with self.assertRaises(ValueError):
+                a.verify_backup_layout(backup, stock, ref)

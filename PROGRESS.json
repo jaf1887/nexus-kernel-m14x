@@ -624,6 +624,17 @@
       "restore_tested": false,
       "release_approved": false
     },
-    "packaging_blocked": true
+    "packaging_blocked": true,
+    "backup_driver_audit": {
+      "upstream_85": "222079cd19ef9878b4bb1dc030852c5fc9c62069",
+      "matching_reference_payloads": 3,
+      "stock_tails": 3,
+      "stock_init_boot": true,
+      "booster_matches_reference": true,
+      "kernel_imports": 13638,
+      "driver_imports": 1942,
+      "otg_fix_present": false,
+      "release_approved": false
+    }
   }
 }

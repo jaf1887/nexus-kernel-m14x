@@ -16,6 +16,26 @@ Keep the backup private and unmodified. Do not trim partition images,
 replace the installer's expected hashes or disable verification. A new
 candidate requires a verified boot layout and recovery plan.
 
+## Kernel Flasher backup comparison
+
+Use the Linux audit with the original private Kernel Flasher directory,
+stock DZI1 partition files, and the input booster from the backed-up
+vendor_dlkm filesystem. The tool checks the four complete partition files
+against the backup manifest and the expected stock and ReCore components.
+It does not generate installation hashes, modify images or authorize flashing.
+
+~~~sh
+python3 -B scripts/audit_recore18.py "$REFERENCE" "$BUILD19_ZIP" --nexus \
+  --backup-layout "$KF_DIRECTORY" "$DZI1_DIRECTORY" --dzi1-booster "$BOOSTER"
+~~~
+
+All 298 driver import sets resolve using the original providers, including
+the exact input booster recovered from the backup. This does not test runtime
+behavior. The vendor_boot USB host driver matches the version preceding
+[ReCore’s OTG fix](https://github.com/Abhinav-Sharmaaaa/ReCoreUI-Revamp/blob/222079cd19ef9878b4bb1dc030852c5fc9c62069/platform/m14x/kernel.sh).
+Avoid USB host accessories until a compatible vendor image with that fix is
+verified. Build 19 is kernel-only and does not replace that driver.
+
 # ReCore 8.5 USB comparison
 
 **Do not flash r3 on this ROM.** The DZI1 bootloader alone cannot establish stock partition identity.

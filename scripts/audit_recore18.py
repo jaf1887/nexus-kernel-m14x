@@ -10,7 +10,7 @@ import subprocess
 from zipfile import ZipFile
 
 from audit_dzi1_stock import compare, pinned
-from check_dzi1_firmware import PORT
+from check_dzi1_firmware import PORT, PORT_LENGTH, STOCK
 from dzi1 import check_image
 from recore85_trial import kernel, trial, verify_origin
 from verify_artifact import checksums
@@ -83,6 +83,26 @@ def with_booster(drivers, data):
     return drivers | {name: (info, imports)}
 
 
+def verify_backup_layout(backup, stock, reference):
+    """Verify complete files first. Never create a truncated image for flashing."""
+    manifest = json.loads((backup / "backup.json").read_bytes())
+    if manifest.get("hashAlgorithm") != "SHA-256":
+        raise ValueError("unexpected backup digest algorithm")
+    for name, (length, digest) in STOCK.items():
+        expected = pinned(stock / name, digest)
+        actual = pinned(backup / name, manifest["hashes"][Path(name).stem])
+        if len(actual) != length or len(expected) != length:
+            raise ValueError("incomplete partition " + name)
+        if name in PORT:
+            payload = pinned(reference / name, PORT[name])
+            if len(payload) != PORT_LENGTH[name]:
+                raise ValueError("wrong reference length")
+            if actual[:len(payload)] != payload or actual[len(payload):] != expected[len(payload):]:
+                raise ValueError("unexpected payload or tail " + name)
+        elif actual != expected:
+            raise ValueError("unexpected stock partition " + name)
+
+
 def inspect(root, artifact, booster=None, *, nexus_state=None):
     digest, revision, profile = DIGEST, REVISION, "recore85-lz4"
     if nexus_state is not None:
@@ -131,7 +151,13 @@ if __name__ == "__main__":
     parser.add_argument("artifact", type=Path)
     parser.add_argument("--dzi1-booster", type=Path, help="DZI1 vendor_dlkm reference only")
     parser.add_argument("--nexus", action="store_true")
+    parser.add_argument("--backup-layout", nargs=2, type=Path, metavar=("KF_DIRECTORY", "DZI1_DIRECTORY"))
     args = parser.parse_args()
+    if args.backup_layout:
+        if not args.dzi1_booster:
+            parser.error("supply the input booster from the backed-up vendor_dlkm")
+        verify_backup_layout(*args.backup_layout, args.reference)
+        print("Confirmed ReCore payloads with stock DZI1 tails. Build 19 incompatible.")
     state = None
     if args.nexus:
         from package_recore import STATE
