@@ -113,3 +113,25 @@ These are findings about the backup only. Android's locked and green
 properties cannot resolve them. Treat this set as unsuitable for proving
 a verified rollback. Obtain authenticated matching metadata and independent
 recovery evidence before any physical trial. Preserve the original images.
+
+## Installer preflight review
+
+The archived Build 19 script accepted empty lock-state reports. Keep that
+archive retired. The revised template requires successful reads of 11
+properties and SELinux status. It checks the bootloader, boot image and
+vendor DZI1 revisions separately because the port uses a different Android
+system build. Missing, conflicting or unreadable reports stop preflight.
+The package builder also requires explicit evidence that vendor_boot can
+remain unchanged and the signed boot has verified device trust. Build 21
+cannot satisfy these conditions.
+
+The host shell and pinned ARM BusyBox each ran 37 simulated report checks.
+One consistent fixture passed. Each of the 12 checks rejected an empty
+value, an incorrect value and a failed command that printed the expected
+value. The test ran only the property checks. It did not execute an
+installer. Android properties alone cannot authenticate the boot chain.
+
+The maintainer dataset at a4485c29fe9448b03414473dd7b390d0503cd39c
+still lists only the reviewed m14x release and Test 10. The latest
+platform/m14x source change was the previously reviewed xHCI workaround
+at ae61271a3dc770de5719c7f1d1481622e9dd9a69.

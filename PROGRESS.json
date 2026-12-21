@@ -1257,6 +1257,18 @@
       "physical_rollback_verified": false,
       "host_tests_passed": 92,
       "flash_approved": false
+    },
+    "installer_preflight": {
+      "maintainer_dataset_revision": "a4485c29fe9448b03414473dd7b390d0503cd39c",
+      "m14x_platform_revision": "ae61271a3dc770de5719c7f1d1481622e9dd9a69",
+      "new_matching_rom_found": false,
+      "report_checks": 12,
+      "host_shell_cases": 37,
+      "arm_busybox_cases": 37,
+      "host_tests_passed": 94,
+      "installer_executed": false,
+      "flashable_package_generated": false,
+      "hardware_writes": false
     }
   }
 }

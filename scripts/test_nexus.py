@@ -1201,6 +1201,44 @@ class SignedPairTransport(unittest.TestCase):
 
 
 class KernelFlasher(unittest.TestCase):
+    def test_report_checks_in_shell(self):
+        import subprocess
+        from package_recore import TARGET_REPORTS, target_checks
+        fixture = {
+            "ro.recore.codename": "monster14", "ro.build.version.oneui": "80500",
+            "ro.build.version.release": "16", "ro.bootloader": "M146BXXSFDZI1",
+            "ro.bootimage.build.version.incremental": "M146BXXSFDZI1",
+            "ro.vendor.build.version.incremental": "M146BXXSFDZI1",
+            "ro.boot.verifiedbootstate": "orange", "ro.boot.flash.locked": "0",
+            "ro.boot.vbmeta.device_state": "unlocked", "ro.boot.veritymode": "enforcing",
+            "ro.crypto.state": "encrypted",
+        }
+        self.assertEqual(TARGET_REPORTS, fixture)
+        reports = dict(fixture, selinux="Enforcing")
+        def run(values, fail=""):
+            cases = "".join(f'{k}) echo "{v}";; ' for k, v in values.items())
+            shell = ('stop_install() { exit 17; }\n'
+                     'getprop() { case "$1" in ' + cases + '*) exit 2;; esac; '
+                     '[ "$1" != "' + fail + '" ]; }\ngetenforce() { getprop selinux; }\n'
+                     + target_checks() + '\nexit 0')
+            return subprocess.run(["/bin/sh", "-c", shell], env={"PATH": "/nonexistent"},
+                                  timeout=3).returncode
+        self.assertEqual(run(reports), 0)
+        for key in reports:
+            for bad in ("", "unexpected"):
+                self.assertEqual(run(reports | {key: bad}), 17, key)
+            self.assertEqual(run(reports, key), 17, key)
+
+    def test_reject_missing_positive_boot_evidence(self):
+        import package_recore as k
+        state = dict(status="success", profile=k.PROFILE, offline_recheck="passed",
+                     driver_audit="passed", apk_controls=5)
+        for extra in ({}, {"signing_review": {"boot_signed_sha256": sha(b"image")},
+                           "ak3_roundtrip": {"repacked_boot_sha256": sha(b"image"),
+                                             "vendor_boot_required": False}}):
+            with self.assertRaisesRegex(ValueError, "trust evidence"):
+                k.prepare(None, None, None, state | extra)
+
     def test_kernel_only_rejects_vendor_change_and_missing_signed_bytes(self):
         import package_recore as k
         state = dict(status="success", profile=k.PROFILE, offline_recheck="passed",

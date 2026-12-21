@@ -17,6 +17,36 @@ STATE = "recore85_run_50780307431"
 NAME = "Nexus-m14x-ReCore85-DZI1-BakaSU-35307-KernelFlasher-EXPERIMENTAL.zip"
 
 
+# Necessary Android reports only. They cannot establish hardware trust.
+TARGET_REPORTS = {
+    "ro.recore.codename": "monster14",
+    "ro.build.version.oneui": "80500",
+    "ro.build.version.release": "16",
+    "ro.bootloader": "M146BXXSFDZI1",
+    "ro.bootimage.build.version.incremental": "M146BXXSFDZI1",
+    "ro.vendor.build.version.incremental": "M146BXXSFDZI1",
+    "ro.boot.verifiedbootstate": "orange",
+    "ro.boot.flash.locked": "0",
+    "ro.boot.vbmeta.device_state": "unlocked",
+    "ro.boot.veritymode": "enforcing",
+    "ro.crypto.state": "encrypted",
+}
+
+
+def target_checks():
+    lines = []
+    for prop, expected in TARGET_REPORTS.items():
+        lines.extend([
+            f'actual=$(getprop {prop}) || stop_install "Cannot read {prop}"',
+            f'[ "$actual" = "{expected}" ] || stop_install "Unexpected {prop}"',
+        ])
+    lines.extend([
+        'actual=$(getenforce) || stop_install "Cannot read SELinux status"',
+        '[ "$actual" = "Enforcing" ] || stop_install "Requires enforcing SELinux"',
+    ])
+    return "\n".join(lines)
+
+
 def partition_digests(reference):
     # Only the exact reference payloads with zero tails. No truncation of
     # installed partitions, no wildcard matches and no replacement modules.
@@ -57,17 +87,7 @@ def assemble(template, reference, image):
     lock = '[ "$(getprop ro.boot.flash.locked)" = 0 ] || stop_install "Requires confirmed unlocked bootloader"'
     if script.count(lock) != 1:
         raise ValueError("unexpected bootloader guard")
-    script = script.replace(lock, """[ "$(getprop ro.recore.codename)" = monster14 ] || stop_install "Requires ReCore m14x"
-[ "$(getprop ro.build.version.oneui)" = 80500 ] || stop_install "Requires One UI 8.5"
-[ "$(getprop ro.boot.verifiedbootstate)" = orange ] || stop_install "Requires unlocked Android Verified Boot state"
-case "$(getprop ro.boot.flash.locked)" in
-    0|"") ;;
-    *) stop_install "Conflicting bootloader state" ;;
-esac
-case "$(getprop ro.boot.vbmeta.device_state)" in
-    unlocked|"") ;;
-    *) stop_install "Conflicting AVB state" ;;
-esac""")
+    script = script.replace(lock, target_checks())
     files["anykernel.sh"] = script.encode("ascii")
     files["Image"] = image
     return encode(files, modes)
@@ -88,6 +108,9 @@ def prepare(base, reference, artifact, state):
             or not state.get("offline_recheck") == "passed"
             or state.get("driver_audit") != "passed" or state.get("apk_controls") != 5):
         raise ValueError("requires successful build, driver and signer review")
+    if (review.get("vendor_boot_required") is not False or not signed
+            or state.get("signing_review", {}).get("device_trust_verified") is not True):
+        raise ValueError("missing explicit vendor and boot trust evidence")
     with ZipFile(BytesIO(pinned(artifact, state["artifact_sha256"]))) as z:
         verify_origin(z, state["sha"], PROFILE)
         audit(z, False)
