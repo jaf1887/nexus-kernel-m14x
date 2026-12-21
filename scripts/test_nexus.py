@@ -15,6 +15,39 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class DevelopmentChain(unittest.TestCase):
+    class AvbChainPartitionDescriptor:
+        def __init__(self, name, slot):
+            self.partition_name = name
+            self.rollback_index_location = slot
+            self.flags = 0
+            self.public_key = b"original"
+
+    def setUp(self):
+        self.rows = [self.AvbChainPartitionDescriptor(name, slot) for name, slot in
+                     (("recovery", 6), ("dtbo", 7), ("optics", 13), ("prism", 12))]
+
+    def test_csc_opt_in(self):
+        from check_build20_chain import bind
+        bind(self, self.rows, b"new")
+        self.assertEqual([r.public_key for r in self.rows], [b"new"]*2 + [b"original"]*2)
+        bind(self, self.rows, b"development", csc=True)
+        self.assertTrue(all(r.public_key == b"development" for r in self.rows))
+
+    def test_csc_missing_or_duplicate(self):
+        from check_build20_chain import bind
+        for rows in (self.rows[:-1], self.rows + [self.rows[-1]]):
+            with self.assertRaises(ValueError):
+                bind(self, rows, b"new", csc=True)
+
+    def test_csc_flags_and_slot(self):
+        from check_build20_chain import bind
+        for field, value in (("flags", 1), ("rollback_index_location", 12)):
+            with self.subTest(field=field), patch.object(self.rows[2], field, value):
+                with self.assertRaises(ValueError):
+                    bind(self, self.rows, b"new", csc=True)
+
+
 class USBGuest(unittest.TestCase):
     def test_driver_order(self):
         from otg_guest import closure

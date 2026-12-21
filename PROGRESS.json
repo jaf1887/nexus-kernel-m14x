@@ -897,6 +897,43 @@
       "full_chain_verified": false,
       "device_tested": false,
       "flash_approved": false
+    },
+    "development_csc_review": {
+      "host_tests_passed": 70,
+      "review_checksums_verified": 9,
+      "signed_and_verified": [
+        "boot",
+        "dtbo",
+        "optics",
+        "prism",
+        "recovery",
+        "vbmeta",
+        "vendor_boot"
+      ],
+      "csc_payloads_preserved": true,
+      "rollback_slots": {
+        "optics": 13,
+        "prism": 12
+      },
+      "avb_flags": 0,
+      "full_avb_check_stops_at": "bootloader",
+      "dzi1_reference_mismatches": [
+        "bootloader",
+        "harx",
+        "keystorage",
+        "ldfw",
+        "tzsw"
+      ],
+      "super_size_conflicts": [
+        "system",
+        "product",
+        "odm",
+        "vendor"
+      ],
+      "full_chain_verified": false,
+      "device_trust_verified": false,
+      "device_tested": false,
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {

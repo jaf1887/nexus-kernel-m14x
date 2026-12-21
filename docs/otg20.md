@@ -213,3 +213,28 @@ with the later Project 24 installation. This distribution contains the old
 xHCI driver. Its installer writes super, boot, vendor_boot, vbmeta, dtbo,
 optics and prism, so reinstalling it is not an OTG repair. The comparison
 does not establish equality of the live super partition.
+
+## Build 20 CSC review (offline only)
+
+Run `python3 -B scripts/check_build20_chain.py PREVIOUS OUTPUT --csc` with
+the original development parent directory and the CSC review directory.
+The default mode still checks the earlier DTBO and recovery set. CSC mode
+also verifies the original optics and prism filesystem bytes, partition
+capacities, SHA-256 trees, signatures and rollback slots 13 and 12.
+All six images match the development parent. AVB flags remain zero.
+
+**Do not flash.** Full verification stops at the absent bootloader image.
+Separate DZI1 stock references for bootloader, harx, keystorage, ldfw and
+tzsw disagree with the inherited hashes. These are reference comparisons,
+not live firmware measurements. The supplied super layout also conflicts
+with the inherited descriptors.
+
+| Partition | Descriptor bytes | Logical capacity in bytes |
+| --- | ---: | ---: |
+| system | 6125916160 | 5429739520 |
+| product | 1211949056 | 834199552 |
+| odm | 4194304 | 585728 |
+| vendor | 1426362368 | 395378688 |
+
+Keep the firmware unchanged. A consistent signed ROM set, device key trust,
+hardware boot, recovery and USB host tests remain outstanding.
