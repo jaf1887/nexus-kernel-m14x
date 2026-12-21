@@ -754,8 +754,14 @@
           "dtbo"
         ],
         "restore_verified": false,
-        "flash_approved": false
-      }
+        "flash_approved": false,
+        "owner_reports_unlocked": true,
+        "bootconfig_spoofing_support_present": true,
+        "spoofing_active_verified": false,
+        "physical_lock_state": "unconfirmed independently",
+        "android_lock_properties_authoritative": false
+      },
+      "boot_report_tests": 61
     },
     "private_fragment_review": {
       "source": "Build 20",

@@ -501,6 +501,8 @@ class ReCoreUSB(unittest.TestCase):
             ("getenforce",): b"Enforcing",
             ("getprop", "ro.crypto.state"): b"unsupported",
             ("getprop", "ro.boot.flash.locked"): b"",
+            ("getprop", "ro.boot.vbmeta.device_state"): b"",
+            ("getprop", "ro.boot.verifiedbootstate"): b"",
         })
 
     def report(self):
@@ -516,6 +518,28 @@ class ReCoreUSB(unittest.TestCase):
             self.assertFalse(result[key])
         self.assertNotIn("swlan0", json.dumps(result))
         self.assertNotIn("driver", json.dumps(result))
+
+    def test_android_lock_properties_never_prove_physical_state(self):
+        for fields, report in (
+                ((b"1", b"locked", b"green"), "locked/green"),
+                ((b"0", b"unlocked", b"orange"), "unlocked/orange"),
+                ((b"0", b"locked", b"green"), "inconsistent or unknown"),
+                ((b"0", b"", b""), "incomplete")):
+            for key, value in zip(("flash.locked", "vbmeta.device_state", "verifiedbootstate"), fields):
+                self.data["getprop", "ro.boot." + key] = value
+            result = self.report()
+            self.assertEqual(result["android_boot_report"], report)
+            self.assertEqual(result["unlock_reported"], report == "unlocked/orange")
+            self.assertFalse(result["physical_lock_verified"])
+            self.assertFalse(result["flash_approved"])
+
+    def test_spoof_support_is_not_activation(self):
+        from check_recore85 import boot_evidence
+        setting = b"CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG"
+        for value, expected in ((b"=y", True), (b"=n", False), (b"=yes", False)):
+            result = boot_evidence(setting + value, lambda *args: self.data[args])
+            self.assertEqual(result["bootconfig_spoof_support"], expected)
+            self.assertFalse(result["physical_lock_verified"])
 
     def test_usb_driver_graph(self):
         from check_recore85 import graph, verify_holders

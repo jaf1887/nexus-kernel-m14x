@@ -6,7 +6,7 @@ from pathlib import Path
 import struct
 
 from check_otg20 import check_backup, has_header
-from check_recore85 import TARGET, usb
+from check_recore85 import TARGET, boot_evidence, usb
 from check_dzi1_firmware import PORT, PORT_LENGTH
 from audit_recore18 import TEST10_VENDOR
 from verify_build7 import sha
@@ -41,7 +41,13 @@ def review(folder, read=usb):
     check_identity(json.loads((folder / "backup.json").read_bytes()), release, version)
     check_backup(folder)
     boot = (folder / "boot.img").read_bytes()
-    check_image(boot, release, gzip.decompress(read("cat", "/proc/config.gz")))
+    config = gzip.decompress(read("cat", "/proc/config.gz"))
+    check_image(boot, release, config)
+    evidence = boot_evidence(config, read)
+    print("Android properties only:", evidence["android_boot_report"])
+    print("Bootloader lock state independently verified:", evidence["physical_lock_verified"])
+    if evidence["bootconfig_spoof_support"]:
+        print("Boot configuration spoofing is supported. Activation is unknown.")
     vendor = (folder / "vendor_boot.img").read_bytes()
     name = "vendor_boot.img"
     print("Boot release and embedded config match the running kernel.")

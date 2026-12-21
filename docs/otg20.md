@@ -124,3 +124,17 @@ authority trusted by the target can provide a matching signed image set.
 Before release, verify its complete descriptor chain, rollback compatibility
 and trust anchor, and test recovery, boot, USB host mode and manager
 authentication on the target. Never append the old partition tails.
+
+## Bootloader evidence
+
+The owner reports an unlocked bootloader. Android reports locked/green.
+The running configuration supports bootconfig spoofing. That setting cannot
+show whether spoofing is active. Treat all three Android lock properties as
+one report, even when they agree. Ordinary ADB access has not established
+the physical lock state.
+
+For independent evidence, record only the OEM LOCK and KG STATE lines
+from the phone's Samsung Download Mode status screen. Do not change lock
+settings or share identifiers. These lines address device policy. They
+cannot fix mismatched image digests, establish the current signing chain,
+or validate recovery. A confirmed unlock alone does not approve Build 20.

@@ -35,6 +35,24 @@ def usb(*args):
                                    stderr=subprocess.DEVNULL, timeout=20)
 
 
+def boot_evidence(config, read=usb):
+    """Classify Android reports only. Even consistent properties can be spoofed."""
+    fields = tuple(read("getprop", "ro.boot." + key).strip()
+                   for key in ("flash.locked", "vbmeta.device_state", "verifiedbootstate"))
+    reports = {
+        (b"1", b"locked", b"green"): "locked/green",
+        (b"1", b"locked", b"yellow"): "locked/yellow",
+        (b"0", b"unlocked", b"orange"): "unlocked/orange",
+    }
+    report = reports.get(fields, "incomplete" if not all(fields) else "inconsistent or unknown")
+    return {
+        "android_boot_report": report,
+        "unlock_reported": report == "unlocked/orange",
+        "bootconfig_spoof_support": b"CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y" in config.splitlines(),
+        "physical_lock_verified": False,
+    }
+
+
 def graph(modules):
     result = {}
     for info in modules:
@@ -92,7 +110,7 @@ def compare(reference, candidate, expected, read=usb, *, build=15):
         "module_binaries_verified": False,
         "selinux_enforcing": read("getenforce").strip() == b"Enforcing",
         "encryption_reported": read("getprop", "ro.crypto.state").strip() == b"encrypted",
-        "unlock_reported": read("getprop", "ro.boot.flash.locked").strip() == b"0",
+        **boot_evidence(live, read),
         f"build{build}_effective_differences": len(changed),
         "review_differences": [k for k in REVIEW if k in changed],
         "installed_partitions_verified": False,
