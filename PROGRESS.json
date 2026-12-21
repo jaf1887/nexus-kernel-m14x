@@ -635,6 +635,17 @@
       "driver_imports": 1942,
       "otg_fix_present": false,
       "release_approved": false
+    },
+    "ak3_roundtrip": {
+      "kernel_changed": false,
+      "hardware_access": false,
+      "original_stock_verified": true,
+      "repacked_stock_verified": false,
+      "original_recore_verified": false,
+      "repacked_recore_verified": false,
+      "recore_footer_preserved": false,
+      "host_tests": 49,
+      "release_approved": false
     }
   },
   "recore85_test10_review": {

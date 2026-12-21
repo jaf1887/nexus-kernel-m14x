@@ -696,3 +696,42 @@ class VendorReview(unittest.TestCase):
                         (old[0], old[1], {"usb": TEST10_XHCI}), old]:
             with self.assertRaises(ValueError):
                 compare_test10(old, changed)
+
+
+class BootRoundTrip(unittest.TestCase):
+    def test_candidate_is_alone_under_partition_name(self):
+        import tempfile
+        from pathlib import Path
+        from subprocess import CompletedProcess
+        import check_boot_roundtrip as check
+        seen = []
+
+        def verify(argv, cwd, **options):
+            self.assertEqual(list(cwd.iterdir()), [cwd / "boot.img"])
+            self.assertEqual(Path(argv[-1]), cwd / "boot.img")
+            seen.append(Path(argv[-1]).read_bytes())
+            return CompletedProcess(argv, 0 if len(seen) == 1 else 1,
+                                    f"boot: Successfully verified sha256 hash of {argv[-1]} for image of 128 bytes".encode())
+
+        with tempfile.TemporaryDirectory() as d, patch.object(check.subprocess, "run", side_effect=verify), \
+                patch.object(check, "STOCK", {"boot.img": (128, "")}):
+            parent = Path(d).resolve()
+            original = bytes(64) + b"AVBf" + bytes(60)
+            (parent / "boot.img").write_bytes(original)
+            result = check.compare(original, bytes(128), "avbtool", parent)
+            self.assertEqual(seen, [original, bytes(128)])
+            self.assertTrue(result["input_avb_verified"])
+            self.assertFalse(result["output_avb_verified"])
+            self.assertFalse(result["footer_preserved"])
+            self.assertEqual((parent / "boot.img").read_bytes(), original)
+            self.assertEqual(len(list(parent.iterdir())), 1)
+
+    def test_reject_metadata_only_success(self):
+        import tempfile
+        from pathlib import Path
+        from subprocess import CompletedProcess
+        import check_boot_roundtrip as check
+        with tempfile.TemporaryDirectory() as d, patch.object(
+                check.subprocess, "run", return_value=CompletedProcess([], 0, b"Successfully verified footer")):
+            with self.assertRaisesRegex(ValueError, "boot hash"):
+                check.isolated_verify(b"test", "avbtool", Path(d))

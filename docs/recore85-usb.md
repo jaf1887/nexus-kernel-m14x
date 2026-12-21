@@ -239,3 +239,33 @@ with Build 19 based on these checks.
 Append `--compare-test10 /path/to/test10/vendor_boot.img` to the Linux
 backup comparison command to reproduce the driver assessment. This option
 never changes the images accepted by the installer.
+
+## Build 19 repacker control test
+
+The ARM magiskboot executable from the digest-pinned Build 19 package ran
+under QEMU on private file copies with no network or device access. The
+unpack and repack steps used the original kernel without modification.
+No installer or block partition operations ran.
+
+| Input | Original AVB result | Repacked AVB result |
+| --- | --- | --- |
+| ReCore backup | Invalid metadata | Footer absent |
+| DZI1 stock | Passed | Content digest mismatch |
+
+Both outputs were 64 MiB. ReCore's final 64 bytes became zero while all
+preceding bytes matched. The stock control retained a footer but changed
+the signed contents. A package accepting the backup's input hash alone
+would leave this problem unresolved.
+
+To compare an existing no-change repack offline, supply two distinct files
+and a trusted AOSP avbtool Python script.
+
+~~~sh
+python3 -B scripts/check_boot_roundtrip.py "$ORIGINAL" "$REPACKED" "$AVBTOOL"
+~~~
+
+The checker isolates each file under its canonical partition filename.
+Otherwise a boot descriptor can cause verification of a neighboring boot.img
+instead of the candidate. The verification uses the embedded public key.
+It cannot establish device trust, authorize flashing or validate a different
+kernel. Exit 2 means at least one comparison failed.
