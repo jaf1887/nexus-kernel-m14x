@@ -1180,5 +1180,31 @@
       "runtime_verified": false,
       "host_tests_passed": 80
     }
+  },
+  "release_v1_audit": {
+    "baseline": "be595be0af1a41a2736e40b0aec8902b66191234",
+    "checklist": "docs/V1-ACCEPTANCE.md",
+    "ci_passed": 50915582587,
+    "build": 21,
+    "run": 50902414326,
+    "revision": "9f2d4a60c8d38085f5fc585be47f474da8401f40",
+    "artifact": 17485605595,
+    "verified_archive_sha256": "4a4945c2e0b34da5508502cd5a100d430bff8ae008eaf1f4a8e6d2b2a8fff713",
+    "releases_reviewed": 6,
+    "blocked_build19_draft": 491068445,
+    "manager_preview": 491512930,
+    "preview_apk_digests_matched": 5,
+    "build21_compiler_diagnostics": 0,
+    "build20_matching_modules": 298,
+    "matching_device_trees": 169,
+    "matching_exports": 7946,
+    "initial_blockers": [
+      "Kernel image reproducibility unresolved",
+      "Signed boot and vendor_boot installation on original layout unproven",
+      "Physical AVB trust and rollback unverified",
+      "Manager migration and runtime authentication pending",
+      "No physical installation, boot, OTG or stability evidence"
+    ],
+    "alpha_qualified": false
   }
 }
