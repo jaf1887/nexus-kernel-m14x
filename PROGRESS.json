@@ -1000,6 +1000,23 @@
       "vbmeta_system_readable_by_shell": false,
       "host_tests_passed": 75,
       "flash_approved": false
+    },
+    "stock_parent_match_review": {
+      "recore_platform_copies_identical_to_invalid_rom": 6,
+      "stock_parent_signature_valid": true,
+      "stock_system_signature_valid": true,
+      "stock_system_entries_identical_to_stock_parent": 6,
+      "stock_rom_development_keys_distinct": true,
+      "stock_descriptor_matches_development": 0,
+      "stock_system_extent_shortfall_bytes": {
+        "odm": 737280,
+        "product": 812302336,
+        "system": 87023616,
+        "system_dlkm": 266240,
+        "vendor": 289796096,
+        "vendor_dlkm": 229376
+      },
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {
