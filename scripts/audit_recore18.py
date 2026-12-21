@@ -70,7 +70,20 @@ def check_delta(current, reported):
         print("Rejected modules", delta["modules"])
 
 
-def inspect(root, artifact):
+BOOSTER = "87daa0addea9a7cb935d5fd24ee88c0e83e96d6d88fccf36b6aa7e5ed868ce6b"
+
+
+def with_booster(drivers, data):
+    if sha(data) != BOOSTER:
+        raise ValueError("wrong DZI1 input booster")
+    info, imports = module(data)
+    name = info["name"]
+    if name != "input_booster_lkm" or name in drivers or b"__ksymtab_strings" in data:
+        raise ValueError("unexpected late module or duplicate provider")
+    return drivers | {name: (info, imports)}
+
+
+def inspect(root, artifact, booster=None):
     boot = pinned(root / "boot.img", PORT["boot.img"])
     pinned(root / "dtbo.img", PORT["dtbo.img"])
     original = image_exports(kernel(boot), 0x2129038, 0x21400f0)
@@ -91,7 +104,12 @@ def inspect(root, artifact):
     drivers, exports = drivers_from_vendor(pinned(root / "vendor_boot.img", PORT["vendor_boot.img"]))
     if len(magic) != 1:
         raise ValueError("inconsistent module versions")
-    print("Original driver imports", compare(drivers, exports, original, candidate, magic.pop()))
+    version = magic.pop()
+    print("Original driver imports", compare(drivers, exports, original, candidate, version))
+    if booster is not None:
+        drivers = with_booster(drivers, pinned(booster, BOOSTER))
+        print("Including DZI1 reference booster",
+              compare(drivers, exports, original, candidate, version))
     print("Mixed module mismatches", sorted({key for _, refs in drivers.values()
           for key, crc in refs.items() if all_symbols.get(key) != crc}))
     print("In-memory trial bytes", len(trial(boot, image)))
@@ -102,5 +120,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("artifact", type=Path)
+    parser.add_argument("--dzi1-booster", type=Path, help="DZI1 vendor_dlkm reference only")
     args = parser.parse_args()
-    inspect(args.reference, args.artifact)
+    inspect(args.reference, args.artifact, args.dzi1_booster)

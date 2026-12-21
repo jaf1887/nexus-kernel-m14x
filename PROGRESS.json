@@ -501,6 +501,12 @@
     "layout_trial_bytes": 38592512,
     "mixed_module_mismatches": 2,
     "physical_boot": false,
-    "release_changed": false
+    "release_changed": false,
+    "dzi1_booster_trial": {
+      "reference_drivers": 298,
+      "kernel_imports": 13638,
+      "driver_imports": 1942,
+      "installed_identity_verified": false
+    }
   }
 }

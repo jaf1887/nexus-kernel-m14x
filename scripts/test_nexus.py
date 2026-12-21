@@ -434,3 +434,14 @@ class ReCoreImageAudit(unittest.TestCase):
             if group != "modules":
                 with self.assertRaises(ValueError):
                     check_delta(altered, compare(reference, altered))
+
+    def test_late_module_is_pinned_and_cannot_replace_a_driver(self):
+        import audit_recore18 as a
+        with self.assertRaisesRegex(ValueError, "wrong DZI1"):
+            a.with_booster({}, b"other")
+        fixture = ({"name": "input_booster_lkm"}, {})
+        with patch.object(a, "BOOSTER", sha(b"fixture")), patch.object(a, "module", return_value=fixture):
+            drivers = a.with_booster({}, b"fixture")
+            self.assertEqual(drivers["input_booster_lkm"], fixture)
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                a.with_booster(drivers, b"fixture")

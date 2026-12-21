@@ -76,7 +76,12 @@ The 297 original vendor_boot drivers resolve 13,592 kernel imports and
 1,938 inter-driver imports against the candidate Image and original providers.
 Mixing in rebuilt providers breaks sec_vibrator_register and
 sec_vibrator_unregister for dc_vibrator. The in-memory boot layout occupies
-38,592,512 bytes. This test excludes separately supplied vendor_dlkm modules
-and cannot establish installed partition identity, AVB acceptance, encryption,
+38,592,512 bytes. By default the test excludes separately supplied vendor_dlkm modules.
+Add `--dzi1-booster /path/to/input_booster_lkm.ko` to check the pinned DZI1
+reference module with the original ReCore providers. This adds 46 kernel
+imports and four driver imports. All 13,638 kernel and 1,942 driver imports
+resolve in this combination. The installed late module is unverified.
+
+Neither comparison establishes installed partition identity, AVB acceptance, encryption,
 manager authentication, runtime behavior or performance. Keep the original
 firmware intact. No rollback is required for these host-only checks.
