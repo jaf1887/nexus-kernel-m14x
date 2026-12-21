@@ -357,3 +357,28 @@ The other 24 entries were compared to the previous offline reference.
 The reference still requires the revised logical layout. Neither that
 layout nor device trust, recovery, OTG operation or an Android boot has
 been demonstrated on the phone. No signing material or backup is included.
+
+### Kernel Flasher compatibility of Build 21
+
+Kernel Flasher 1.6.0 includes two AnyKernel3 shell wrappers. Both extract
+the archive's update-binary and BusyBox. The older Nexus ZIP targets
+boot only. Build 21's raw archive has no installer. No wrapper was run
+on a phone.
+
+The reviewed AnyKernel3 magiskboot binary ran in ARM user-mode emulation
+against temporary files, with vbmeta patching off. Three cases matter.
+
+* Unpacking the already signed development boot and repacking without
+  changes preserved every byte and the AVB signature.
+* Replacing the kernel in a copy of the current Project 24 backup reproduced
+  the unsigned AOSP boot payload with a zero tail. It did not reproduce
+  the signed Build 21 image or its AVB footer.
+* Repacking the signed development vendor boot without editing any file
+  changed its ramdisk from 15,707,837 to 15,662,517 bytes. The footer
+  remained present but the payload digest failed AVB verification. An
+  independent ARM64 tool run reproduced the size change and hash failure.
+
+The kernel-only packager now rejects a required vendor update or a
+repacked boot that differs from the signed target. The OTG driver lives
+in vendor boot. A future release needs a verified, byte-preserving path
+for both images, compatible ROM metadata and hardware validation.

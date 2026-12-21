@@ -1119,7 +1119,25 @@
         "device AVB trust unverified",
         "no physical boot, recovery or OTG tests",
         "upstream Manager not an in-place upgrade"
-      ]
+      ],
+      "ak3_roundtrip": {
+        "installer_app_version": "1.6.0",
+        "hardware_writes": false,
+        "pre_signed_boot_unchanged": true,
+        "replacement_from_backup_matches_aosp_payload": true,
+        "repacked_boot_sha256": "486f42b287d947ddfedd996c592578babcc39f2b2c6136fdcef743040131ea39",
+        "repacked_boot_footer_present": false,
+        "vendor_boot_required": true,
+        "signed_vendor_boot_sha256": "91e04c65de835079fd24deeb357c7c1695655b4cde7de80ee1013cec07754891",
+        "vendor_boot_original_ramdisk_bytes": 15707837,
+        "vendor_boot_repacked_ramdisk_bytes": 15662517,
+        "repacked_vendor_avb_verified": false,
+        "host_tests_passed": 84,
+        "arm64_control_vendor_digest_verified": false,
+        "arm64_control_ramdisk_bytes": 15662517,
+        "installed_app_executed": false,
+        "release_approved": false
+      }
     }
   },
   "nexus_manager_35307_v2": {

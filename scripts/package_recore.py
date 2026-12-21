@@ -74,6 +74,14 @@ esac""")
 
 
 def prepare(base, reference, artifact, state):
+    # This legacy installer supplies only an Image. It cannot deliver vendor
+    # modules or add the signature from a separately prepared boot image.
+    review = state.get("ak3_roundtrip", {})
+    if review.get("vendor_boot_required"):
+        raise ValueError("OTG fix requires vendor_boot, unsupported by this boot-only installer")
+    signed = state.get("signing_review", {}).get("boot_signed_sha256")
+    if signed and review.get("repacked_boot_sha256") != signed:
+        raise ValueError("repacked boot does not match the signed image")
     if state.get("packaging_blocked"):
         raise ValueError("Build 19 rejected by Kernel Flasher backup review. Do not flash.")
     if (state.get("status") != "success" or state.get("profile") != PROFILE

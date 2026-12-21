@@ -1086,6 +1086,18 @@ class RecoveryBackup(unittest.TestCase):
 
 
 class KernelFlasher(unittest.TestCase):
+    def test_kernel_only_rejects_vendor_change_and_missing_signed_bytes(self):
+        import package_recore as k
+        state = dict(status="success", profile=k.PROFILE, offline_recheck="passed",
+                     driver_audit="passed", apk_controls=5,
+                     signing_review={"boot_signed_sha256": sha(b"signed")})
+        for report in ({}, {"repacked_boot_sha256": sha(b"unsigned")}):
+            with self.assertRaisesRegex(ValueError, "signed image"):
+                k.prepare(None, None, None, dict(state, ak3_roundtrip=report))
+        report = dict(vendor_boot_required=True, repacked_boot_sha256=sha(b"signed"))
+        with self.assertRaisesRegex(ValueError, "requires vendor_boot"):
+            k.prepare(None, None, None, dict(state, ak3_roundtrip=report))
+
     def test_reject_wrong_package_or_failed_artifact(self):
         import package_recore as k
         with self.assertRaisesRegex(ValueError, "wrong AK3"):
