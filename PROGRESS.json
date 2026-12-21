@@ -769,5 +769,16 @@
       "compression": "legacy LZ4 HC",
       "signing_and_device_test_pending": true
     }
+  },
+  "nexus_manager_35307_v2": {
+    "upstream_run": 48304846502,
+    "revision": "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f",
+    "upstream_apk_artifact_digest_verified": true,
+    "rebuilt_payload_matches": 5,
+    "v2_and_padding_only": 5,
+    "build20_static_pairing": true,
+    "runtime_verified": false,
+    "upstream_in_place_update": false,
+    "kernel_included": false
   }
 }
