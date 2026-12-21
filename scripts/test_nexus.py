@@ -356,12 +356,12 @@ class CombinedReCore(unittest.TestCase):
         from recore_profile import options
         for codec in ("lz4", "zstd"):
             settings = options("recore85-" + codec)
-            self.assertEqual(len(settings), 13)
+            self.assertEqual(len(settings), 8)
             self.assertEqual(settings["ZRAM_DEF_COMP"], '"' + codec + '"')
             self.assertEqual(settings["SCSC_AP_INTERFACE_NAME"], '"swlan0"')
             self.assertEqual(settings["BLOCK_LEGACY_AUTOLOAD"], "y")
             self.assertEqual(settings["DISABLE_LOCKSCREEN_USB_RESTRICTION"], "n")
-            self.assertEqual(settings["HZ"], "300")
+            self.assertFalse(set(settings) & (fragment("turbo").keys() | fragment("storage").keys()))
             self.assertFalse(any(k.startswith("KSU") for k in settings))
         with self.assertRaises(ValueError):
             options("recore85-other")

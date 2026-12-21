@@ -468,12 +468,18 @@
   "recore85_run_50704114774": {
     "run": 50704114774,
     "sha": "54b90ad072b908441c0f2332ebda4bdce12972d0",
-    "status": "in_progress",
+    "status": "failure",
     "flash_approved": false,
     "ci": 50704110036,
     "ci_passed": true,
     "configuration": "passed",
     "targeted_object": "passed",
-    "profile": "recore85-lz4"
+    "profile": "recore85-lz4",
+    "kernel_deltas": 2716,
+    "module_deltas": 215,
+    "tree_deltas": 0,
+    "identity": "v4.2.0-rc3-dca70aef@BakaSU",
+    "stage": "ABI",
+    "stack_warnings": 0
   }
 }

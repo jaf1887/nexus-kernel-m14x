@@ -4,6 +4,7 @@
 
 ### ReCore 8.5 experiments
 
+- Isolated Storage and Turbo after Build 17 failed the ABI comparison. ReCore retains the reference timer rate and block writeback settings.
 - Combined the scheduler and Samsung diagnostics patches with the reviewed DZI1 settings in separate LZ4 and Zstandard builds. Both restore the reference AP name, lockscreen USB restrictions and block autoload setting.
 - Verified the archived BakaSU RC3 ancestry for manager run 48304846502. Reject the fallback version in new ReCore images. The independent Nexus Manager signing certificate remains incompatible with r3.
 - Added a separate local boot layout trial that checks the artifact digest, builder revision, profile, kernel configuration, module contracts and device trees before writing an unverified test image. No installer or published release changed.

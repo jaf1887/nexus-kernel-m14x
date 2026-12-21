@@ -14,9 +14,14 @@ Exit 1 indicates incomplete evidence or a mismatch. Exit 2 means the comparison 
 
 Use the manual experimental workflow with `recore85-lz4` or `recore85-zstd`.
 Both start from the verified Build 15 settings and combine MGLRU, power-efficient
-workqueues, writeback throttling, 300 Hz, scheduler and Samsung diagnostics
+workqueues, scheduler and Samsung diagnostics
 patches, legacy block autoload and the reference USB and AP settings. Each
 uses one zram default. Existing vendor modules retain their compiled settings.
+
+Build 17 combined storage writeback throttling and 300 Hz with the above
+changes. It failed Build 7 comparison on 2,716 kernel exports and 215 module
+contracts. All 169 device trees matched. Keep Storage and Turbo isolated.
+This comparison cannot attribute drift to a single option.
 
 The archived lightweight BakaSU v4.2.0-rc3 tag points to 239e1e88. The manager
 run used its descendant dca70aef (35307). The build restores the tag locally

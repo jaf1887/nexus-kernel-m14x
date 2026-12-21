@@ -13,7 +13,7 @@ def options(profile):
     if profile not in PROFILES:
         raise ValueError("unknown combined profile")
     compressor = profile.split("-")[1]
-    return (fragment("balanced") | fragment("storage") | fragment("turbo")
+    return (fragment("balanced")
             | fragment("zram-" + compressor) | {
                 "BLOCK_LEGACY_AUTOLOAD": "y",
                 "DISABLE_LOCKSCREEN_USB_RESTRICTION": "n",
