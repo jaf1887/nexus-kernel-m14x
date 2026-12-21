@@ -53,6 +53,10 @@ def assemble(template, image):
         modes = {i.filename: i.external_attr for i in old.infolist()}
     files["anykernel.sh"] = installer(files["anykernel.sh"], files["Image"], image)
     files["Image"] = image
+    return encode(files, modes)
+
+
+def encode(files, modes):
     result = BytesIO()
     with zipfile.ZipFile(result, "w") as package:
         for name, content in sorted(files.items()):

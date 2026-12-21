@@ -154,3 +154,30 @@ original Build 7 contracts. This is a reproducibility check for the rebuilt
 drivers. They are excluded from any kernel-only package. Mixing replacement
 modules with vendor drivers remains unsupported. A passing compile cannot
 establish compatibility with the installed boot chain or Kernel Flasher.
+
+## Kernel Flasher candidate
+
+The separate ReCore ZIP uses the pinned r3 AnyKernel3 runtime and retains
+its license. The kernel Image and installer are the only replacement files.
+The package contains no APK, vendor module, partition dump or signing key.
+Do not extract the ZIP or select a raw boot image in Kernel Flasher.
+
+The host packaging tool accepts only the reviewed successful Nexus build.
+Its target is a full-length boot, vendor_boot and dtbo matching the pinned
+ReCore payloads with zero tails, plus the exact DZI1 init_boot. These are
+candidate assumptions until all four backups match. A different tail,
+patched vendor_boot or a different init_boot blocks installation. Keep the
+backup even if it differs. Never trim it to match the candidate.
+
+After manually entering existing TWRP on the M14x, the Windows helper
+\`python -B scripts/backup_twrp.py\` reads four partitions over USB and verifies
+the copies under work-audit/twrp-private. It does not restart adbd, request
+root or mount, modify or flash any partition. The helper requires TWRP to
+already provide privileged read access and identify the device and firmware.
+
+The Android-side installer requires the exact model, device, bootloader,
+ReCore codename, One UI version and orange Android Verified Boot state.
+It rejects contradictory lock properties. The r3 stock installer is unchanged.
+Kernel Flasher requires working root authorization before installation.
+An installed app or an unlocked bootloader alone does not provide that access.
+Do not flash before reviewing the backup comparison and rollback procedure.

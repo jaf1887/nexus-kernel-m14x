@@ -568,5 +568,15 @@
     "apk_scheme": "v2",
     "published": false,
     "runtime_verified": false
+  },
+  "recore85_run_50780307431": {
+    "run": 50780307431,
+    "sha": "29c04c378d396d12c886a472a0770548e528da85",
+    "status": "in_progress",
+    "flash_approved": false,
+    "profile": "recore85-lz4-nexus",
+    "ci": 50780288179,
+    "ci_passed": true,
+    "host_tests": 40
   }
 }

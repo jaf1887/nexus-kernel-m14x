@@ -83,15 +83,21 @@ def with_booster(drivers, data):
     return drivers | {name: (info, imports)}
 
 
-def inspect(root, artifact, booster=None):
+def inspect(root, artifact, booster=None, *, nexus_state=None):
+    digest, revision, profile = DIGEST, REVISION, "recore85-lz4"
+    if nexus_state is not None:
+        from nexus_pair import PROFILE
+        if nexus_state["status"] != "success" or nexus_state["profile"] != PROFILE:
+            raise ValueError("unsuccessful Nexus build")
+        digest, revision, profile = nexus_state["artifact_sha256"], nexus_state["sha"], PROFILE
     boot = pinned(root / "boot.img", PORT["boot.img"])
     pinned(root / "dtbo.img", PORT["dtbo.img"])
     original = image_exports(kernel(boot), 0x2129038, 0x21400f0)
-    with ZipFile(BytesIO(pinned(artifact, DIGEST))) as z:
+    with ZipFile(BytesIO(pinned(artifact, digest))) as z:
         checksums(z, False)
-        verify_origin(z, REVISION, "recore85-lz4")
+        verify_origin(z, revision, profile)
         image = z.read("Image")
-        print(check_image(z.read("kernel.config"), image, profile="recore85-lz4",
+        print(check_image(z.read("kernel.config"), image, profile=profile,
                           baseline=z.read("baseline-nexus.config")))
         candidate = linked(image, z.read("export-boundaries.txt").decode())
         all_symbols, builtins = symvers(z.read("Module.symvers").decode())
@@ -99,6 +105,9 @@ def inspect(root, artifact, booster=None):
             raise ValueError("linked exports differ")
         current = inventory(files(z), all_symbols)
         current["kernel"] = candidate
+        if nexus_state is not None:
+            from verify_artifact import audit
+            audit(z, False)
         check_delta(current, json.loads(z.read("build7-delta.json")))
         magic = {info["vermagic"] for info in current["modules"].values()}
     drivers, exports = drivers_from_vendor(pinned(root / "vendor_boot.img", PORT["vendor_boot.img"]))
@@ -113,7 +122,7 @@ def inspect(root, artifact, booster=None):
     print("Mixed module mismatches", sorted({key for _, refs in drivers.values()
           for key, crc in refs.items() if all_symbols.get(key) != crc}))
     print("In-memory trial bytes", len(trial(boot, image)))
-    print("Build 18 module gate failed. Do not mix modules or flash.")
+    print("Reference comparison only. Do not mix modules or flash.")
 
 
 if __name__ == "__main__":
@@ -121,5 +130,11 @@ if __name__ == "__main__":
     parser.add_argument("reference", type=Path)
     parser.add_argument("artifact", type=Path)
     parser.add_argument("--dzi1-booster", type=Path, help="DZI1 vendor_dlkm reference only")
+    parser.add_argument("--nexus", action="store_true")
     args = parser.parse_args()
-    inspect(args.reference, args.artifact, args.dzi1_booster)
+    state = None
+    if args.nexus:
+        from package_recore import STATE
+        from verify_build7 import ROOT
+        state = json.loads((ROOT / "PROGRESS.json").read_bytes())[STATE]
+    inspect(args.reference, args.artifact, args.dzi1_booster, nexus_state=state)

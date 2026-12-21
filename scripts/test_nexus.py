@@ -584,3 +584,65 @@ class NexusPair(unittest.TestCase):
         mods[name]["versions"] = "other"
         self.assertEqual(check_contracts(ref, candidate, PROFILE)["modules"], [name])
         self.assertTrue(check_contracts(ref, candidate | {"kernel": {}}, PROFILE)["kernel"])
+
+
+class RecoveryBackup(unittest.TestCase):
+    def test_android_cannot_start_partition_reads(self):
+        from backup_twrp import recovery
+        with self.assertRaises(ValueError):
+            recovery(lambda *args: b"")
+
+    def test_recovery_backup_resume_and_drift(self):
+        import tempfile
+        from pathlib import Path
+        from backup_twrp import copy_parts
+        calls = []
+        values = {"ro.twrp.version": b"3", "ro.bootmode": b"recovery",
+                  "ro.product.device": b"m14x", "ro.boot.em.model": b"SM-M146B",
+                  "ro.bootloader": b"M146BXXSFDZI1"}
+
+        def fake(command, *args):
+            calls.append(command)
+            if command == "getprop":
+                return values.get(args[0], b"")
+            return {"id": b"0", "blockdev": b"3", "cat": b"abc",
+                    "sha256sum": sha(b"abc").encode() + b"  /dev/block/by-name/boot"}[command]
+
+        with tempfile.TemporaryDirectory() as d, patch("backup_twrp.STOCK", {"boot.img": (3, "")}):
+            folder = Path(d).resolve()
+            copy_parts(folder, fake)
+            copy_parts(folder, fake)
+            self.assertEqual(calls.count("cat"), 1)
+            (folder / "boot.img").write_bytes(b"xyz")
+            with self.assertRaisesRegex(ValueError, "preserving"):
+                copy_parts(folder, fake)
+            self.assertEqual((folder / "boot.img").read_bytes(), b"xyz")
+
+
+class KernelFlasher(unittest.TestCase):
+    def test_reject_wrong_package_or_failed_artifact(self):
+        import package_recore as k
+        with self.assertRaisesRegex(ValueError, "wrong AK3"):
+            k.assemble(b"fake", None, b"")
+        with self.assertRaisesRegex(ValueError, "requires successful"):
+            k.prepare(None, None, None, {"status": "failure"})
+
+    def test_full_partition_binding(self):
+        import tempfile
+        from pathlib import Path
+        import package_recore as k
+        raw = b"example"
+        stock = {"boot.img": (10, "old"), "init_boot.img": (4, sha(b"init"))}
+        with tempfile.TemporaryDirectory() as d, patch.multiple(
+                k, STOCK=stock, PORT={"boot.img": sha(raw)}, PORT_LENGTH={"boot.img": len(raw)}):
+            root = Path(d)
+            (root / "boot.img").write_bytes(raw)
+            (root / "init_boot.img").write_bytes(b"init")
+            hashes = k.partition_digests(root)
+            with self.assertRaises(ValueError):
+                k.check_backups(root, hashes)
+            (root / "boot.img").write_bytes(raw + bytes(3))
+            k.check_backups(root, hashes)
+            (root / "boot.img").write_bytes(raw + b"bad")
+            with self.assertRaises(ValueError):
+                k.check_backups(root, hashes)

@@ -33,11 +33,13 @@ def certificate(output):
     return der
 
 
-def signing_issues(output):
+def signing_issues(output, *, expected=None, size=None):
     """Check Android SDK evidence against the single-signer Build 18 policy."""
     der = certificate(output)
     issues = []
-    if len(der) != SIZE or sha(der) != EXPECTED:
+    if expected is None and size is None:
+        expected, size = EXPECTED, SIZE
+    if len(der) != size or sha(der) != expected:
         issues.append("untrusted signer")
     schemes = re.findall(r"^Verified using (v[\d.]+) scheme [^\n]+: (true|false)$",
                          output, re.MULTILINE)
@@ -56,6 +58,11 @@ def inspect(artifact, directory, tool, prefix):
         if (EXPECTED.encode() + b"\0" not in image or
                 b"# CONFIG_KSU_MULTI_MANAGER_SUPPORT is not set" not in z.read("kernel.config")):
             raise ValueError("unexpected manager verification configuration")
+    check_apks(directory, tool, prefix, EXPECTED, SIZE)
+    print("All five signers match Build 18. Runtime authentication and boot remain unverified.")
+
+
+def check_apks(directory, tool, prefix, digest, size):
     rejected = []
     for abi in ABIS:
         apk = directory / (prefix + abi + ".apk")
@@ -65,12 +72,13 @@ def inspect(artifact, directory, tool, prefix):
             ["java", "-XX:-UsePerfData", "-Djava.io.tmpdir=" + tempfile.gettempdir(),
              "-jar", tool, "verify", "--verbose", "--print-certs", "--print-certs-pem", apk],
             stdout=subprocess.PIPE, check=True)
-        issues = signing_issues(result.stdout.decode("utf-8", "replace").replace("\r\n", "\n"))
+        evidence = result.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+        issues = signing_issues(evidence, expected=digest, size=size)
         if issues:
             rejected.append(abi + " (" + ", ".join(issues) + ")")
     if rejected:
-        raise ValueError("Build 18 pairing rejected for " + ", ".join(rejected))
-    print("All five signers match Build 18. Runtime authentication and boot remain unverified.")
+        raise ValueError("Manager pairing rejected for " + ", ".join(rejected))
+    return len(ABIS)
 
 
 if __name__ == "__main__":
