@@ -445,3 +445,18 @@ class ReCoreImageAudit(unittest.TestCase):
             self.assertEqual(drivers["input_booster_lkm"], fixture)
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 a.with_booster(drivers, b"fixture")
+
+
+class ManagerSigner(unittest.TestCase):
+    def test_requires_verified_single_signer_and_matching_der(self):
+        from check_manager18 import certificate
+        evidence = ("Verified using v2 scheme (APK Signature Scheme v2): true\n"
+                    "Number of signers: 1\nSigner #1 certificate SHA-256 digest: "
+                    + sha(b"test") + "\n-----BEGIN CERTIFICATE-----\ndGVzdA==\n"
+                    "-----END CERTIFICATE-----\n")
+        self.assertEqual(certificate(evidence), b"test")
+        for altered in (evidence.replace("true", "false"), evidence * 2,
+                        evidence.replace("dGVzdA==", "dGVzdDE="),
+                        evidence.replace("signers: 1", "signers: 2")):
+            with self.assertRaises(ValueError):
+                certificate(altered)

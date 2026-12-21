@@ -281,7 +281,13 @@
     "project24_head": "dbd932715aceca859d669e9dbc25f3497f6c7fd3",
     "project24_tag": "P24-m14x-BakaSU-Run132",
     "project24_archive": "sha256:6f0dfd41653e90fd322602dffe799fee4229c7786f7802e044a85b4e5770ba7c",
-    "auto_merge": false
+    "auto_merge": false,
+    "recheck": {
+      "local_review_active": true,
+      "legacy_compares": "r2 vs Run129",
+      "current_review": "r3 vs Run132",
+      "source_and_archive_unchanged": true
+    }
   },
   "comparison_132": {
     "upstream": {
@@ -507,6 +513,13 @@
       "kernel_imports": 13638,
       "driver_imports": 1942,
       "installed_identity_verified": false
+    },
+    "manager_check": {
+      "published_apk_digests_matched": 5,
+      "v2_verified": 5,
+      "nexus_signers_accepted": 0,
+      "original_control_matches": 5,
+      "runtime_verified": false
     }
   }
 }

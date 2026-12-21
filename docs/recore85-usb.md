@@ -85,3 +85,21 @@ resolve in this combination. The installed late module is unverified.
 Neither comparison establishes installed partition identity, AVB acceptance, encryption,
 manager authentication, runtime behavior or performance. Keep the original
 firmware intact. No rollback is required for these host-only checks.
+
+## Verify the Build 18 manager pairing
+
+Use a trusted Android SDK apksigner JAR. Set the temporary directory to a
+private project directory. The check takes a digest-pinned artifact and
+the five APKs in release naming format.
+
+~~~sh
+python3 -B scripts/check_manager18.py "$BUILD18_ZIP" "$APK_DIR" "$APKSIGNER_JAR"
+~~~
+
+The published Nexus Manager APKs all pass Android v2 verification, but
+all five fail this pairing check. The five upstream APKs pass as controls
+with the filename prefix option set to the original distribution names.
+The check reads the certificate size and SHA-256 against the pinned source
+and checks the embedded digest and single-manager configuration. It cannot
+verify a different kernel or authorize release. Keep signature enforcement
+enabled. Do not pair the published Nexus APKs with Build 18.
