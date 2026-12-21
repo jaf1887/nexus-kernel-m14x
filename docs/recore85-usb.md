@@ -33,3 +33,18 @@ In Samsung source 906601a25962, drivers/net/wireless/scsc/netif.c selects the AP
 Build 15 also lacks BLOCK_LEGACY_AUTOLOAD from the reference. Review that built-in change separately. Keep Samsung security features, SELinux, encryption and thermal controls intact. Do not relax stock installer checks.
 
 Before considering a separate port package, establish the installed boot, init_boot, vendor_boot and dtbo contents from trusted backups, verify driver compatibility, encryption and bootloader status, and resolve manager signing compatibility. Physical boot and functional tests remain necessary.
+
+## Validate a completed experimental run
+
+Confirm the job succeeded. Use the full head SHA and experimental artifact
+digest from that same GitHub Actions run. The reference directory must contain
+the pinned ReCore boot, vendor_boot and dtbo images.
+
+```sh
+python3 -B scripts/recore85_trial.py "$REFERENCE" "$ARCHIVE" --candidate recore85-lz4 "$HEAD_SHA" "$DIGEST"
+```
+
+The trial checks the archive and Build 7 contracts before reconstructing the
+boot v4 layout under `work-audit/recore85-check`. Each candidate has a
+digest-specific name. Keep the result private. This does not check AVB,
+the installed partitions or runtime compatibility. Do not flash it.

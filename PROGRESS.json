@@ -452,5 +452,13 @@
     "commits": 4607,
     "boot_verified": false,
     "release_changed": false
+  },
+  "recore85_lz4": {
+    "run": 50703615078,
+    "sha": "a523804c9959f0157c117456706f2472ef14149d",
+    "ci": 50703585314,
+    "ci_passed": true,
+    "status": "in_progress",
+    "flash_approved": false
   }
 }

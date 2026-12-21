@@ -404,3 +404,15 @@ class CombinedReCore(unittest.TestCase):
             self.assertEqual(check_image(cfg, image + name.encode() + b"\0", **args), name)
             with self.assertRaisesRegex(ValueError, "identity"):
                 check_image(cfg, image + b"v4.1.0-dca70aef@BakaSU\0", **args)
+
+    def test_trial_origin(self):
+        from recore85_trial import verify_origin
+        revision, profile = "a" * 40, "recore85-lz4"
+        with zipfile.ZipFile(io.BytesIO(), "w") as z:
+            z.writestr("builder-revision.txt", revision + "\n")
+            z.writestr("optimization-profile.txt", profile + "\n")
+            verify_origin(z, revision, profile)
+            for sha1, name in [(revision[:7], profile), ("b" * 40, profile),
+                               (revision, "recore85-zstd"), (revision, "dzi1-35307")]:
+                with self.assertRaises(ValueError):
+                    verify_origin(z, sha1, name)
