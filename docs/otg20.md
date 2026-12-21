@@ -76,3 +76,22 @@ not point to a valid header. The previously rejected vbmeta is unchanged.
 A missing footer alone does not establish whether a partition is covered
 by an external descriptor. The complete boot chain remains unverified.
 Keep both backups private. No restore or OTG hardware test was performed.
+
+## Offline driver integration
+
+After checking the current backup, run `python3 -B scripts/stage_otg20.py`
+in the D-drive checkout under WSL with lz4 and kmod. The script requires
+the exact reviewed vendor payload and Build 20 archive. It creates only
+an ignored private DLKM ramdisk fragment. Never give this fragment to
+Kernel Flasher, Odin or recovery.
+
+The corrected driver preserves its imports, exports and dependencies.
+The new compressed fragment is 15,143,425 bytes, up from 14,956,785.
+Reversing the replacement after decompression restores the original
+archive byte for byte. A trusted ROM build must account for the changed
+fragment size, regenerate the matching signed image set and verify it on
+the target. This test provides no signing, install or rollback assurance.
+
+The local DZI1 stock reference passed individual embedded checks for boot,
+vendor_boot, init_boot, dtbo and recovery. Full verification stopped at
+the prism hashtree. Do not mix those files with the ReCore installation.

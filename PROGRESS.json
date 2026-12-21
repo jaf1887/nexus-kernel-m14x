@@ -736,7 +736,38 @@
       "xhci_matches_pre_fix": true,
       "boot_footer_present": false,
       "vendor_footer_header_valid": false,
-      "restore_tested": false
+      "restore_tested": false,
+      "avb_review": {
+        "phone_backup_files_matched": 8,
+        "live_partitions_directly_read": false,
+        "android_reports_locked_green": true,
+        "vbmeta_signature_verified": false,
+        "boot_matches_vbmeta_descriptor": false,
+        "vendor_boot_valid_footer_target": false,
+        "init_boot_embedded_signature_and_digest_verified": true,
+        "dtbo_descriptor_matches": false,
+        "recovery_signature_verified": false,
+        "recovery_digest_matches": false,
+        "build19_installer_hash_mismatches": [
+          "boot",
+          "vendor_boot",
+          "dtbo"
+        ],
+        "restore_verified": false,
+        "flash_approved": false
+      }
+    },
+    "private_fragment_review": {
+      "source": "Build 20",
+      "changed_module": "xhci-exynos.ko",
+      "other_modules_unchanged": 296,
+      "round_trip": true,
+      "flashable": false,
+      "stock_chain_review": "DZI1 individual boot components passed embedded checks. Full chain failed prism hashtree.",
+      "compressed_bytes": 15143425,
+      "original_bytes": 14956785,
+      "compression": "legacy LZ4 HC",
+      "signing_and_device_test_pending": true
     }
   }
 }

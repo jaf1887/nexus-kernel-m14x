@@ -15,6 +15,32 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class OTGFragment(unittest.TestCase):
+    @staticmethod
+    def record(name, data=b""):
+        header = bytearray(b"070701" + b"0" * 104)
+        header[54:62] = f"{len(data):08X}".encode()
+        header[94:102] = f"{len(name)+1:08X}".encode()
+        header += name + bytes(1)
+        return bytes(header) + bytes(-len(header) % 4) + data + bytes(-len(data) % 4)
+
+    def test_private_fragment_roundtrip(self):
+        from stage_otg20 import TARGET, locate, replace
+        host = self.record(TARGET, b"old")
+        others = b"".join(self.record(f"{i}.ko".encode(), b"body") for i in range(296))
+        trailer = self.record(b"TRAILER!!!")
+        data = host + others + trailer
+        changed = replace(data, b"new driver", sha(b"old"))
+        self.assertEqual(changed, self.record(TARGET, b"new driver") + others + trailer)
+        self.assertEqual(replace(changed, b"old", sha(b"new driver")), data)
+        with self.assertRaises(ValueError):
+            replace(data, b"new", sha(b"wrong"))
+        for malformed in (data[:-5], data + b"extra", host + data, others + trailer,
+                          host + trailer, b"broken" + data):
+            with self.assertRaises(ValueError):
+                locate(malformed)
+
+
 class CurrentBackup(unittest.TestCase):
     def test_backup_kernel_identity(self):
         from check_current_backup import check_identity
