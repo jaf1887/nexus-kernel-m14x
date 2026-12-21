@@ -489,6 +489,22 @@ class ReCoreImageAudit(unittest.TestCase):
 
 
 class ManagerSigner(unittest.TestCase):
+    def test_scheme_and_trust_are_independent(self):
+        import check_manager18 as checker
+        evidence = "\n".join(f"Verified using {version} scheme (test): {value}"
+                             for version, value in [("v1", "false"), ("v2", "true"),
+                                                    ("v3", "false"), ("v3.1", "false"),
+                                                    ("v4", "true")])
+        with patch.object(checker, "certificate", return_value=b"fixture"):
+            extra = evidence.replace("v3 scheme (test): false", "v3 scheme (test): true")
+            self.assertEqual(checker.signing_issues(extra), ["untrusted signer", "unsupported v3"])
+            with patch.multiple(checker, SIZE=7, EXPECTED=sha(b"fixture")):
+                self.assertEqual(checker.signing_issues(evidence), [])
+                self.assertEqual(checker.signing_issues(extra), ["unsupported v3"])
+                for malformed in (evidence.split("\n", 1)[1], evidence + "\n" + evidence):
+                    with self.assertRaises(ValueError):
+                        checker.signing_issues(malformed)
+
     def test_requires_verified_single_signer_and_matching_der(self):
         from check_manager18 import certificate
         evidence = ("Verified using v2 scheme (APK Signature Scheme v2): true\n"

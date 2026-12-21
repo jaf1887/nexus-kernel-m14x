@@ -33,6 +33,23 @@ def certificate(output):
     return der
 
 
+def signing_issues(output):
+    """Check Android SDK evidence against the single-signer Build 18 policy."""
+    der = certificate(output)
+    issues = []
+    if len(der) != SIZE or sha(der) != EXPECTED:
+        issues.append("untrusted signer")
+    schemes = re.findall(r"^Verified using (v[\d.]+) scheme [^\n]+: (true|false)$",
+                         output, re.MULTILINE)
+    if len(schemes) != len(dict(schemes)) or not {"v1", "v2", "v3", "v3.1"} <= dict(schemes).keys():
+        raise ValueError("missing or duplicate Android signature scheme evidence")
+    for scheme, verified in schemes:
+        # v4 is a separate .idsig file, not an embedded APK signing block.
+        if verified == "true" and scheme not in ("v2", "v4"):
+            issues.append("unsupported " + scheme)
+    return issues
+
+
 def inspect(artifact, directory, tool, prefix):
     with ZipFile(BytesIO(pinned(artifact, DIGEST))) as z:
         image = z.read("Image")
@@ -48,11 +65,11 @@ def inspect(artifact, directory, tool, prefix):
             ["java", "-XX:-UsePerfData", "-Djava.io.tmpdir=" + tempfile.gettempdir(),
              "-jar", tool, "verify", "--verbose", "--print-certs", "--print-certs-pem", apk],
             stdout=subprocess.PIPE, check=True)
-        der = certificate(result.stdout.decode("utf-8", "replace"))
-        if len(der) != SIZE or sha(der) != EXPECTED:
-            rejected.append(abi)
+        issues = signing_issues(result.stdout.decode("utf-8", "replace").replace("\r\n", "\n"))
+        if issues:
+            rejected.append(abi + " (" + ", ".join(issues) + ")")
     if rejected:
-        raise ValueError("Build 18 signer mismatch for " + ", ".join(rejected))
+        raise ValueError("Build 18 pairing rejected for " + ", ".join(rejected))
     print("All five signers match Build 18. Runtime authentication and boot remain unverified.")
 
 

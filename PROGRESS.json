@@ -539,7 +539,11 @@
       "v2_verified": 5,
       "nexus_signers_accepted": 0,
       "original_control_matches": 5,
-      "runtime_verified": false
+      "runtime_verified": false,
+      "shared_nexus_signer": true,
+      "unsupported_v3_variants": 5,
+      "upstream_scheme_controls_passed": 5,
+      "host_tests": 38
     },
     "usb_check": {
       "tool": "scripts/check_recore85.py --build 18",

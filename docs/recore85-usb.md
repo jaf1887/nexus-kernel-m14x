@@ -105,7 +105,14 @@ python3 -B scripts/check_manager18.py "$BUILD18_ZIP" "$APK_DIR" "$APKSIGNER_JAR"
 ~~~
 
 The published Nexus Manager APKs all pass Android v2 verification, but
-all five fail this pairing check. The five upstream APKs pass as controls
+all five fail two independent checks. They share a signer outside the
+Build 18 trust configuration, and Android verifies an additional v3 signature
+in every variant. The pinned [BakaSU verifier](https://github.com/Baka-SU/BakaSU/blob/dca70aefe5dc9e3abc09f2998ac643ffc83fd60f/kernel/manager/apk_sign.c#L318-L351)
+accepts a single v2 block and optional verity padding. Enabling additional
+trusted signers alone would leave the v3 incompatibility unresolved.
+
+The SDK output reports verified schemes and cannot rule out arbitrary extra
+APK blocks. The five upstream APKs pass as controls
 with the filename prefix option set to the original distribution names.
 The check reads the certificate size and SHA-256 against the pinned source
 and checks the embedded digest and single-manager configuration. It cannot
