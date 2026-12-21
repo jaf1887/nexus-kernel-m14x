@@ -15,6 +15,29 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class USBGuest(unittest.TestCase):
+    def test_driver_order(self):
+        from otg_guest import closure
+        graph = {"xhci_exynos": ["phy", "host"], "host": ["phy"], "phy": []}
+        self.assertEqual(closure(graph), ["phy", "host", "xhci_exynos"])
+        for broken in ({"xhci_exynos": ["phy"]}, graph | {"phy": ["host"]}):
+            with self.assertRaises(ValueError):
+                closure(broken)
+
+    def test_guest_failure_evidence(self):
+        from otg_guest import report
+        banner = b"Linux version 5.15.211-android13-8@jaf1887 test Run /init as init process "
+        order = ["phy", "xhci_exynos"]
+        with self.assertRaisesRegex(ValueError, "phy returned errno 14 after 0 loads"):
+            report(banner + b"NEXUS-USB-FAIL 00 0014", order)
+        for failure in (b"", b"NEXUS-USB-FAIL 99 0001", b"Kernel panic NEXUS-USB-LOADED",
+                        b"NEXUS-USB-FAIL NEXUS-USB-LOADED"):
+            with self.assertRaises(ValueError):
+                report(banner + failure, order)
+        with patch("builtins.print"):
+            report(banner + b"NEXUS-USB-LOADED", order)
+
+
 class BootReadiness(unittest.TestCase):
     def test_guest_requires_matching_kernel_and_ordered_userspace(self):
         from boot_smoke import check_console, MARKER

@@ -819,6 +819,17 @@
       "build20_symbol_version_messages": 0,
       "project24_symbol_version_messages": 179,
       "flash_approved": false
+    },
+    "usb_guest": {
+      "driver_count_with_dependencies": 44,
+      "loaded_before_error": 5,
+      "first_error": "sec_debug_extra_info: EFAULT, no extra info buffer",
+      "symbol_version_errors_before_stop": 0,
+      "signature_warnings_before_stop": 1,
+      "merged_overlays_with_debug_region": 3,
+      "guest_xhci_loaded": false,
+      "phone_otg_verified": false,
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {

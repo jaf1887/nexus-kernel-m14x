@@ -43,13 +43,14 @@ message:
 """
 
 
-def archive(program):
+def archive(program, drivers=()):
     # The console node exists only as metadata in the emulated initramfs.
     data = bytearray()
     for i, (name, mode, body, major, minor) in enumerate([
             (b"dev", 0o040755, b"", 0, 0),
             (b"dev/console", 0o020600, b"", 5, 1),
             (b"init", 0o100755, program, 0, 0),
+            *((f"{i:02d}".encode(), 0o100444, body, 0, 0) for i, body in enumerate(drivers)),
             (b"TRAILER!!!", 0, b"", 0, 0)], 1):
         fields = (i, mode, 0, 0, 1, 0, len(body), 0, 0, major, minor, len(name)+1, 0)
         data += b"070701" + b"".join(b"%08x" % n for n in fields) + name + b"\0"
@@ -99,7 +100,7 @@ def ramdisks(reference):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("minimal", "android", "reference"), default="minimal")
+    parser.add_argument("--mode", choices=("minimal", "android", "reference", "usb"), default="minimal")
     mode = parser.parse_args().mode
     root = WORK / "arm64-smoke"
     if not str(root).startswith("/mnt/d/") or root.resolve() != root or not shutil.which("setpriv"):
@@ -118,13 +119,18 @@ def main():
         folder.chmod(0o755)
         env = dict(PATH="/usr/bin:/bin", HOME=name, TMPDIR=name, XDG_CACHE_HOME=name)
         (folder / "Image").write_bytes(kernel)
-        if mode != "minimal":
+        if mode in ("reference", "android"):
             (folder / "initramfs").write_bytes(ramdisks(mode == "reference"))
         else:
+            drivers, source = {}, INIT
+            if mode == "usb":
+                from otg_guest import guest_init, select_drivers
+                drivers = select_drivers()
+                source = guest_init(len(drivers))
             for cmd in (["aarch64-linux-gnu-as", "-o", "init.o", "-"],
                         ["aarch64-linux-gnu-ld", "-static", "-o", "init", "init.o"]):
-                subprocess.run(cmd, input=INIT.encode(), cwd=folder, env=env, check=True)
-            (folder / "initramfs").write_bytes(archive((folder / "init").read_bytes()))
+                subprocess.run(cmd, input=source.encode(), cwd=folder, env=env, check=True)
+            (folder / "initramfs").write_bytes(archive((folder / "init").read_bytes(), drivers.values()))
         cmd = ["setpriv", "--reuid=nobody", "--regid=nogroup", "--clear-groups",
                "--no-new-privs", "env", "LD_LIBRARY_PATH=" + str(root),
                str(root / "qemu-system-aarch64"), "-machine", "virt,gic-version=3",
@@ -146,11 +152,25 @@ def main():
                         if not chunk:
                             break
                         logs += chunk
+                        if mode == "usb" and (b"NEXUS-USB-LOADED" in logs or
+                                              b"\n" in logs.partition(b"NEXUS-USB-FAIL ")[2]):
+                            break
                         if mode == "minimal" and MARKER in logs:
                             break
             finally:
                 if guest.poll() is None:
                     guest.kill()
+        if mode == "usb":
+            from otg_guest import report
+            print("Guest module signature warnings:", logs.count(b"module verification failed"))
+            print("Missing Samsung extra-info buffer:", b"No extra info buffer" in logs)
+            print("Symbol-version errors:", logs.count(b"disagrees about version"))
+            try:
+                report(logs, list(drivers))
+            except ValueError as error:
+                print("USB guest stopped:", error)
+                return 2
+            return 0
         if mode != "minimal":
             print(mode, json.dumps(android_report(logs)))
             return 2  # Generic virt lacks M14x hardware and Android partitions.

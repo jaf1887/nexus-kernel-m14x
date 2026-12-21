@@ -176,3 +176,23 @@ The reference emitted 179 symbol-version messages. These counts only cover
 early startup. The guest lacks the Samsung hardware and Android storage
 layout. The cause of the abort on this virtual board remains unresolved.
 Neither run verified xHCI loading, Android completion, OTG or recovery.
+
+## USB dependency test in QEMU
+
+Run `python3 -B scripts/boot_smoke.py --mode usb` with the same tools as the
+minimal test. Only the guest PID 1 attempts module loads. The test uses the
+staged driver bytes and their declared dependencies. There is no access to
+physical USB hardware. Exit 2 indicates a stopped test.
+
+The corrected host driver has 43 transitive dependencies. Five loaded before
+sec_debug_extra_info reported a missing extra-info buffer and returned EFAULT.
+The [Samsung initializer](https://github.com/devhunter1/android_kernel_samsung_s5e8535/blob/906601a25962356b037817ed5deaa483b44b9233/drivers/samsung/debug/sec_debug_extra_info.c#L1566-L1570)
+requires a Samsung-specific buffer. One signature warning appeared before
+the stop. No symbol-version disagreement appeared in those early loads.
+
+Applying each of the three backed-up M14 overlays to the staged base DTB
+with fdtoverlay produced an enabled /sec_debug node. In every merged tree
+its memory-region phandle matched /reserved-memory/sec_debug_next. The
+reference phone reported the Samsung module live. QEMU virt lacks this
+platform setup. The test did not reach xHCI, explain the separate Android
+init abort or establish physical bootability. Keep Samsung diagnostics intact.
