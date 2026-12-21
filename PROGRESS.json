@@ -682,7 +682,7 @@
     ],
     "hardware_verified": false,
     "release_approved": false,
-    "pending": "Verify a signed vendor_boot integration, resolve packaging blockers and test OTG on device",
+    "pending": "Obtain a verifiable m14x vendor_boot containing the OTG change and its matching verified boot chain. Validate recovery and test on device.",
     "build20": {
       "status": "success",
       "profile": "recore85-lz4-nexus",
@@ -721,12 +721,22 @@
     },
     "current_backup_review": {
       "prior_backup_matches_running_kernel": false,
-      "current_backup_verified": false,
+      "current_backup_verified": true,
       "loaded_module_names": 298,
       "dependency_edges": 585,
       "running_module_sig_config": false,
       "live_partition_identity_verified": false,
-      "release_approved": false
+      "release_approved": false,
+      "verified_scope": "manifest, full file comparison to historical backup, running release and embedded config",
+      "manifest_files": 8,
+      "changed_partitions": [
+        "boot"
+      ],
+      "vendor_boot_unchanged": true,
+      "xhci_matches_pre_fix": true,
+      "boot_footer_present": false,
+      "vendor_footer_header_valid": false,
+      "restore_tested": false
     }
   }
 }

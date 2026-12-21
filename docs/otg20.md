@@ -62,3 +62,17 @@ Exit 2 still blocks installation. Prefix recognition cannot establish partition
 identity. The running kernel has CONFIG_MODULE_SIG disabled. Build 20 enables
 module signature support without forcing it. Neither observation establishes
 boot image trust or permission to load a particular driver.
+
+## Project 24 backup result
+
+All eight raw files matched the new manifest. The boot release and embedded
+configuration matched the running Project 24 kernel. Only boot differed
+between backups. The full vendor_boot file was identical, and the extracted
+xhci-exynos.ko matched the pre-fix ReCore module. A kernel-only installation
+leaves this copy untouched.
+
+The current boot partition has no AVB footer. The vendor_boot footer does
+not point to a valid header. The previously rejected vbmeta is unchanged.
+A missing footer alone does not establish whether a partition is covered
+by an external descriptor. The complete boot chain remains unverified.
+Keep both backups private. No restore or OTG hardware test was performed.
