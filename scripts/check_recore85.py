@@ -1,4 +1,4 @@
-"""Read-only USB comparison with ReCore 8.5 and Build 15. Never approves flashing."""
+"""Read-only USB comparison with ReCore 8.5 and pinned Build 15 or 18. Never approves flashing."""
 import argparse
 import gzip
 from io import BytesIO
@@ -35,7 +35,39 @@ def usb(*args):
                                    stderr=subprocess.DEVNULL, timeout=20)
 
 
-def compare(reference, candidate, expected, read=usb):
+def graph(modules):
+    result = {}
+    for info in modules:
+        name = info["name"]
+        deps = info["depends"].replace("-", "_").split(",") if info["depends"] else []
+        if name in result or len(set(deps)) != len(deps):
+            raise ValueError("duplicate driver or dependency")
+        result[name] = set(deps)
+    if any(not deps <= result.keys() for deps in result.values()):
+        raise ValueError("unknown dependency")
+    return result
+
+
+def verify_holders(rows, expected):
+    # /proc/modules lists consumers per provider. ELF depends lists providers per consumer.
+    actual = {name: set() for name in expected}
+    for row in rows:
+        provider = row[0].decode()
+        if row[3] == b"-":
+            continue
+        for client in row[3].decode().removesuffix(",").split(","):
+            # Linux marks modules without an exit function in this same column.
+            if client == "[permanent]":
+                continue
+            if client not in actual or provider in actual[client]:
+                raise ValueError("unknown or duplicate module holder")
+            actual[client].add(provider)
+    if actual != expected:
+        raise ValueError("live driver dependencies differ")
+    return sum(map(len, actual.values()))
+
+
+def compare(reference, candidate, expected, read=usb, *, build=15):
     for prop, value in TARGET.items():
         if read("getprop", prop).strip() != value.encode():
             raise ValueError("target mismatch: " + prop)
@@ -51,16 +83,17 @@ def compare(reference, candidate, expected, read=usb):
     if not rows or any(len(row) < 6 or row[4] != b"Live" for row in rows):
         raise ValueError("missing or unstable module inventory")
     loaded = {row[0].decode() for row in rows}
-    if len(loaded) != len(rows) or loaded != expected:
+    if len(loaded) != len(rows) or loaded != set(expected):
         raise ValueError("module inventory mismatch")
     return {
         "reference_config_exact": True,
         "matched_module_names": len(loaded),
+        "matched_module_dependencies": verify_holders(rows, expected),
         "module_binaries_verified": False,
         "selinux_enforcing": read("getenforce").strip() == b"Enforcing",
         "encryption_reported": read("getprop", "ro.crypto.state").strip() == b"encrypted",
         "unlock_reported": read("getprop", "ro.boot.flash.locked").strip() == b"0",
-        "build15_effective_differences": len(changed),
+        f"build{build}_effective_differences": len(changed),
         "review_differences": [k for k in REVIEW if k in changed],
         "installed_partitions_verified": False,
         "flash_approved": False,
@@ -71,16 +104,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("boot", type=Path)
     parser.add_argument("artifact", type=Path)
+    parser.add_argument("--build", choices=(15, 18), type=int, default=15)
     args = parser.parse_args()
     image = kernel(pinned(args.boot, PORT["boot.img"]))
     if b"Linux version " + RELEASE.encode() + b" " not in image:
         raise ValueError("unexpected reference release")
     reference = gzip.decompress(image.partition(b"IKCFG_ST")[2].partition(b"IKCFG_ED")[0])
-    with zipfile.ZipFile(BytesIO(pinned(args.artifact, BUILD15))) as archive:
+    from audit_recore18 import DIGEST, REVISION
+    from recore85_trial import verify_origin
+    from reference_build7 import files
+    from verify_build7 import module
+
+    digest = BUILD15 if args.build == 15 else DIGEST
+    expected = graph(json.loads(REFERENCE.read_bytes())["modules"].values())
+    with zipfile.ZipFile(BytesIO(pinned(args.artifact, digest))) as archive:
         candidate = archive.read("kernel.config")
-        check_image(candidate, archive.read("Image"))
-    expected = {m["name"] for m in json.loads(REFERENCE.read_bytes())["modules"].values()}
-    print(json.dumps(compare(reference, candidate, expected), indent=2))
+        if args.build == 18:
+            verify_origin(archive, REVISION, "recore85-lz4")
+            check_image(candidate, archive.read("Image"), profile="recore85-lz4",
+                        baseline=archive.read("baseline-nexus.config"))
+        else:
+            check_image(candidate, archive.read("Image"))
+        if graph(module(data)[0] for path, data in files(archive)
+                 if path.endswith(".ko")) != expected:
+            raise ValueError("artifact driver dependencies differ")
+    print(json.dumps(compare(reference, candidate, expected, build=args.build), indent=2))
     return 2  # This comparison cannot establish flash safety.
 
 

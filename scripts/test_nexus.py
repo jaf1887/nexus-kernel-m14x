@@ -328,7 +328,7 @@ class ReCoreUSB(unittest.TestCase):
     def report(self):
         from check_recore85 import compare
         return compare(self.cfg, self.cfg.replace(b"swlan0", b"wlan1"),
-                       {"driver"}, lambda *args: self.data[args])
+                       {"driver": set()}, lambda *args: self.data[args])
 
     def test_report_never_authorizes(self):
         result = self.report()
@@ -338,6 +338,21 @@ class ReCoreUSB(unittest.TestCase):
             self.assertFalse(result[key])
         self.assertNotIn("swlan0", json.dumps(result))
         self.assertNotIn("driver", json.dumps(result))
+
+    def test_usb_driver_graph(self):
+        from check_recore85 import graph, verify_holders
+        providers = [{"name": "provider_a", "depends": ""},
+                     {"name": "consumer", "depends": "provider-a"}]
+        expected = graph(providers)
+        rows = [b"provider_a 12 1 consumer,[permanent], Live 0".split(), b"consumer 12 0 - Live 0".split()]
+        self.assertEqual(verify_holders(rows, expected), 1)
+        for holders in (b"-", b"consumer,consumer,", b"other,", b"provider_a,"):
+            rows[0][3] = holders
+            with self.assertRaises(ValueError):
+                verify_holders(rows, expected)
+        for malformed in (providers[1:], providers + providers):
+            with self.assertRaises(ValueError):
+                graph(malformed)
 
     def test_usb_rejects_drift(self):
         import gzip

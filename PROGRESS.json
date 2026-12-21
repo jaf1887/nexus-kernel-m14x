@@ -520,6 +520,13 @@
       "nexus_signers_accepted": 0,
       "original_control_matches": 5,
       "runtime_verified": false
+    },
+    "usb_check": {
+      "tool": "scripts/check_recore85.py --build 18",
+      "dependency_comparison": "passed",
+      "host_tests": 34,
+      "partition_verification": "requires trusted backups",
+      "release_approved": false
     }
   }
 }

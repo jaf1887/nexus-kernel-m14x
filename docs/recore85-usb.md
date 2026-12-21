@@ -6,9 +6,10 @@ Connect one authorized USB device. Use the original ReCore 8.5 boot image and th
 
 ```sh
 python -B scripts/check_recore85.py /path/to/boot.img /path/to/build15.zip
+python -B scripts/check_recore85.py /path/to/boot.img /path/to/build18.zip --build 18
 ```
 
-Exit 1 indicates incomplete evidence or a mismatch. Exit 2 means the comparison ran and flashing remains blocked. No exit code authorizes installation. The script reads selected properties, kernel release, SELinux mode, configuration and loaded module names in memory. It writes nothing to the phone and emits only summary fields. Keep local reports private.
+Exit 1 indicates incomplete evidence or a mismatch. Exit 2 means the comparison ran and flashing remains blocked. No exit code authorizes installation. The script reads selected properties, kernel release, SELinux mode, configuration, loaded module names and dependency relationships in memory. It writes nothing to the phone and emits only summary fields. Keep local reports private.
 
 ## Experimental builds
 
@@ -28,6 +29,13 @@ run used its descendant dca70aef (35307). The build restores the tag locally
 from the archived mapping and checks ancestry, commit count and embedded
 identity. The older r3 Image has the v4.1.0 fallback string. Neither profile
 changes manager signature enforcement or the stock installer.
+
+The Build 18 option verifies the pinned archive, revision, profile and image
+before reading the device. It compares the artifact and Build 7 dependency
+graphs with /proc/modules, reversing the holder list into consumer-to-provider
+edges. The kernel marker [permanent] describes unload behavior. It does
+not identify a provider. A match cannot resolve the four USB symbol import
+differences or prove the installed binaries are identical.
 
 ## Interpreting differences
 
