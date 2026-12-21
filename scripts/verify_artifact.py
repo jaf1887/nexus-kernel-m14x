@@ -5,6 +5,7 @@ from pathlib import Path
 import zipfile
 
 from dzi1 import BAKASU, SOURCE, PROFILE, check_image
+from recore_profile import PROFILES
 from nexus_profile import BASE_SHA, check_baseline, fragment, parse, verify
 from reference_build7 import files
 from verify_build7 import (REFERENCE, compare, image_exports, inventory,
@@ -37,11 +38,12 @@ def audit(archive, legacy):
     profile = archive.read("optimization-profile.txt").decode().strip()
     if config != archive.read("resolved-nexus.config"):
         raise ValueError("configuration provenance mismatch")
-    if profile == PROFILE:
+    if profile == PROFILE or profile in PROFILES:
         inputs = archive.read("dzi1-inputs.txt").decode().splitlines()
         if inputs[:2] != ["source_commit=" + SOURCE, "bakasu_commit=" + BAKASU]:
             raise ValueError("wrong DZI1 source")
-        print(check_image(config, archive.read("Image")))
+        baseline = archive.read("baseline-nexus.config") if profile in PROFILES else None
+        print(check_image(config, archive.read("Image"), profile=profile, baseline=baseline))
     else:
         baseline = archive.read("baseline-nexus.config")
         provenance = archive.read("run130-inputs.txt").decode().splitlines()

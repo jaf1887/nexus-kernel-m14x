@@ -438,5 +438,19 @@
     "host_tests_passed": 25,
     "stock_installer_unchanged": true,
     "flash_approved": false
+  },
+  "combined_profile_design": {
+    "default_test": "lz4",
+    "alternative": "zstd",
+    "release_changed": false
+  },
+  "recore85_profiles": {
+    "host_tests": 28,
+    "actionlint": "passed",
+    "archived_rc3": "239e1e88",
+    "manager_descendant": "dca70aef",
+    "commits": 4607,
+    "boot_verified": false,
+    "release_changed": false
   }
 }

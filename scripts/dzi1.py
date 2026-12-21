@@ -26,8 +26,14 @@ def check_config(data):
         raise ValueError("configuration differs from reviewed DZI1 r2 settings")
 
 
-def check_image(data, image):
-    check_config(data)
+def check_image(data, image, *, profile=PROFILE, baseline=None):
+    if profile == PROFILE:
+        check_config(data)
+    else:
+        from recore_profile import check
+        if baseline is None:
+            raise ValueError("missing DZI1 baseline")
+        check(baseline, data, profile)
     if not 0 < len(image) < 64 * 1024 ** 2 - 65536 or image[56:60] != b"ARMd":
         raise ValueError("unexpected ARM64 Image size or header")
     if b"Linux version 5.15.211-android13-8@jaf1887 " not in image:
@@ -38,11 +44,23 @@ def check_image(data, image):
     match = re.search(rb"[^\x00\s]{1,64}-dca70aef@BakaSU\x00", image)
     if not match:
         raise ValueError("missing pinned BakaSU build identity")
-    return match.group(0)[:-1].decode("ascii")
+    identity = match.group(0)[:-1].decode("ascii")
+    if profile != PROFILE and identity != "v4.2.0-rc3-dca70aef@BakaSU":
+        raise ValueError("wrong ReCore BakaSU identity")
+    return identity
 
 
 if __name__ == "__main__":
     config = Path(sys.argv[1]).read_bytes()
-    check_config(config)
-    if len(sys.argv) == 3:
-        print(check_image(config, Path(sys.argv[2]).read_bytes()))
+    if len(sys.argv) == 2:
+        check_config(config)
+    elif len(sys.argv) in (3, 4):
+        profile, baseline = PROFILE, None
+        if len(sys.argv) == 4:
+            reports = Path(sys.argv[3])
+            profile = (reports / "optimization-profile.txt").read_text().strip()
+            if profile != PROFILE:
+                baseline = (reports / "baseline-nexus.config").read_bytes()
+        print(check_image(config, Path(sys.argv[2]).read_bytes(), profile=profile, baseline=baseline))
+    else:
+        raise SystemExit("expected CONFIG [IMAGE [REPORTS]]")

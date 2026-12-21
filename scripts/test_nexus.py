@@ -349,3 +349,58 @@ class ReCoreUSB(unittest.TestCase):
             with self.subTest(key=key), patch.dict(self.data, {key: value}):
                 with self.assertRaises(ValueError):
                     self.report()
+
+
+class CombinedReCore(unittest.TestCase):
+    def test_profile_choices(self):
+        from recore_profile import options
+        for codec in ("lz4", "zstd"):
+            settings = options("recore85-" + codec)
+            self.assertEqual(len(settings), 13)
+            self.assertEqual(settings["ZRAM_DEF_COMP"], '"' + codec + '"')
+            self.assertEqual(settings["SCSC_AP_INTERFACE_NAME"], '"swlan0"')
+            self.assertEqual(settings["BLOCK_LEGACY_AUTOLOAD"], "y")
+            self.assertEqual(settings["DISABLE_LOCKSCREEN_USB_RESTRICTION"], "n")
+            self.assertEqual(settings["HZ"], "300")
+            self.assertFalse(any(k.startswith("KSU") for k in settings))
+        with self.assertRaises(ValueError):
+            options("recore85-other")
+
+    def test_combined_requires_exact_delta(self):
+        from recore_profile import check, options
+        from dzi1 import check_config, check_image
+        settings = options("recore85-lz4")
+        before = {k: "y" if v == "n" else "n" for k, v in settings.items()}
+        before["SECURITY_SELINUX"] = "y"
+
+        def encode(values):
+            return "".join(f"CONFIG_{k}={v}\n" for k, v in values.items()).encode()
+
+        baseline, result = encode(before), encode(before | settings)
+        with self.assertRaises(ValueError):
+            check_config(result)
+        with self.assertRaises(ValueError):
+            check(baseline, result, "recore85-lz4")
+        with self.assertRaises(ValueError):
+            check_image(result, b"", profile="recore85-lz4")
+        with patch("recore_profile.check_config") as authenticate:
+            check(baseline, result, "recore85-lz4")
+            authenticate.assert_called_once_with(baseline)
+            with self.assertRaises(ValueError):
+                check(baseline, result, "recore85-zstd")
+            with self.assertRaises(ValueError):
+                check(baseline, encode(before | settings | {"SECURITY_SELINUX": "n"}),
+                      "recore85-lz4")
+
+    def test_recore_image_identity(self):
+        import gzip
+        from dzi1 import check_image
+        cfg = b"CONFIG_SECURITY_SELINUX=y\n"
+        header = bytes(56) + b"ARMdLinux version 5.15.211-android13-8@jaf1887 "
+        image = header + b"IKCFG_ST" + gzip.compress(cfg) + b"IKCFG_ED "
+        args = dict(profile="recore85-lz4", baseline=b"test")
+        with patch("recore_profile.check"):
+            name = "v4.2.0-rc3-dca70aef@BakaSU"
+            self.assertEqual(check_image(cfg, image + name.encode() + b"\0", **args), name)
+            with self.assertRaisesRegex(ValueError, "identity"):
+                check_image(cfg, image + b"v4.1.0-dca70aef@BakaSU\0", **args)

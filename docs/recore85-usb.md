@@ -10,6 +10,20 @@ python -B scripts/check_recore85.py /path/to/boot.img /path/to/build15.zip
 
 Exit 1 indicates incomplete evidence or a mismatch. Exit 2 means the comparison ran and flashing remains blocked. No exit code authorizes installation. The script reads selected properties, kernel release, SELinux mode, configuration and loaded module names in memory. It writes nothing to the phone and emits only summary fields. Keep local reports private.
 
+## Experimental builds
+
+Use the manual experimental workflow with `recore85-lz4` or `recore85-zstd`.
+Both start from the verified Build 15 settings and combine MGLRU, power-efficient
+workqueues, writeback throttling, 300 Hz, scheduler and Samsung diagnostics
+patches, legacy block autoload and the reference USB and AP settings. Each
+uses one zram default. Existing vendor modules retain their compiled settings.
+
+The archived lightweight BakaSU v4.2.0-rc3 tag points to 239e1e88. The manager
+run used its descendant dca70aef (35307). The build restores the tag locally
+from the archived mapping and checks ancestry, commit count and embedded
+identity. The older r3 Image has the v4.1.0 fallback string. Neither profile
+changes manager signature enforcement or the stock installer.
+
 ## Interpreting differences
 
 The reference boot kernel is 5.15.189-android13-8. The 5.15.180 version in vendor module metadata describes a different build. Matching module names cannot verify the loaded objects or their symbol versions.

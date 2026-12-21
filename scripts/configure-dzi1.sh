@@ -6,7 +6,14 @@ source_pin=906601a25962356b037817ed5deaa483b44b9233
 manager_pin=dca70aefe5dc9e3abc09f2998ac643ffc83fd60f
 test "$(git -C kernel-src rev-parse HEAD)" = "$source_pin"
 git -C kernel-src diff --quiet HEAD
-git clone --filter=blob:none --no-checkout https://github.com/Baka-SU/BakaSU.git bakasu
+# The original lightweight tag is no longer advertised upstream. Restore its
+# archived target in this disposable checkout, never on the manager commit.
+rc3=239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb
+git clone --no-tags --filter=blob:none --no-checkout https://github.com/jaf1887/nexus-kernel-manager.git bakasu
+git -C bakasu merge-base --is-ancestor "$rc3" "$manager_pin"
+test "$(git -C bakasu rev-list --count "$manager_pin")" = 4607
+git -C bakasu tag v4.2.0-rc3 "$rc3"
+test "$(git -C bakasu describe --tags --abbrev=0 "$manager_pin")" = v4.2.0-rc3
 git -C bakasu checkout --detach "$manager_pin"
 test "$(git -C bakasu rev-parse HEAD)" = "$manager_pin"
 test "$(git -C bakasu rev-parse --is-shallow-repository)" = false
@@ -20,7 +27,8 @@ test "$diff_sha" = d01a8a2700ef07bae4631cff3a77d9f6a38a0a0064bc5581ea8c3afcee8be
 mkdir -p out work/reports
 printf 'source_commit=%s\nbakasu_commit=%s\nintegration_diff=%s\n' \
   "$source_pin" "$manager_pin" "$diff_sha" > work/reports/dzi1-inputs.txt
-echo dzi1-35307 > work/reports/optimization-profile.txt
+profile=${1:-dzi1-35307}
+printf '%s\n' "$profile" > work/reports/optimization-profile.txt
 clang --version | head -n 1 > work/reports/compiler.txt
 build() { make -C kernel-src O="$PWD/out" ARCH=arm64 LLVM=1 "$@"; }
 build m14x_defconfig
@@ -31,8 +39,19 @@ kernel-src/scripts/config --file out/.config \
   --set-str KSU_FULL_NAME_FORMAT '%TAG_NAME%-%COMMIT_SHA%@%REPO_NAME%' \
   --enable SECURITY_SELINUX
 build olddefconfig
-cp out/.config work/reports/resolved-nexus.config
 python3 -B scripts/dzi1.py out/.config
+case "$profile" in
+  dzi1-35307) ;;
+  recore85-lz4|recore85-zstd)
+    cp out/.config work/reports/baseline-nexus.config
+    git -C kernel-src apply --check "$PWD/patches/scheduler-stable.patch" "$PWD/patches/samsung-debug-stack.patch"
+    git -C kernel-src apply "$PWD/patches/scheduler-stable.patch" "$PWD/patches/samsung-debug-stack.patch"
+    python3 -B scripts/recore_profile.py kernel-src out "$profile"
+    python3 kernel-src/scripts/diffconfig work/reports/baseline-nexus.config out/.config > work/reports/optimization-config-diff.txt
+    ;;
+  *) exit 3 ;;
+esac
+cp out/.config work/reports/resolved-nexus.config
 # The standalone driver target does not depend on SELinux header generation.
 # avc.o owns that prerequisite in the pinned security/selinux/Makefile.
 build security/selinux/avc.o
