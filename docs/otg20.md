@@ -196,3 +196,20 @@ its memory-region phandle matched /reserved-memory/sec_debug_next. The
 reference phone reported the Samsung module live. QEMU virt lacks this
 platform setup. The test did not reach xHCI, explain the separate Android
 init abort or establish physical bootability. Keep Samsung diagnostics intact.
+
+## ReCore 8.5 M146B distribution check
+
+The supplied ROM ZIP has SHA-256
+`40312936e6d6c72b11845ce1aca3f46307f11d03aae70a5f19face60ef561713`.
+All 25 files matched the extracted folder, including super.img. Its Android
+whole-file signature verified using the included certificate. That certificate
+matches the [public AOSP test certificate](https://android.googlesource.com/platform/build/+/refs/tags/android-15.0.0_r1/target/product/security/testkey.x509.pem).
+This does not establish publisher identity or AVB trust. The embedded
+vbmeta signature failed AOSP verification.
+
+The ZIP's vendor_boot and dtbo match the current backup payload prefixes.
+Its vbmeta matches the full backed-up file. The kernel differs, consistent
+with the later Project 24 installation. This distribution contains the old
+xHCI driver. Its installer writes super, boot, vendor_boot, vbmeta, dtbo,
+optics and prism, so reinstalling it is not an OTG repair. The comparison
+does not establish equality of the live super partition.

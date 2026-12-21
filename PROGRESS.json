@@ -830,6 +830,22 @@
       "guest_xhci_loaded": false,
       "phone_otg_verified": false,
       "flash_approved": false
+    },
+    "supplied_rom_review": {
+      "zip_sha256": "40312936e6d6c72b11845ce1aca3f46307f11d03aae70a5f19face60ef561713",
+      "matching_extracted_files": 25,
+      "whole_file_signature_valid": true,
+      "certificate": "AOSP android-15.0.0_r1 testkey.x509.pem",
+      "publisher_authenticated": false,
+      "current_backup_matching_payloads": [
+        "vendor_boot",
+        "dtbo",
+        "vbmeta"
+      ],
+      "current_boot_differs": true,
+      "pre_fix_xhci": true,
+      "vbmeta_signature_verified": false,
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {
