@@ -1,11 +1,15 @@
 """Compare a private Kernel Flasher backup with one attached M14. Read only."""
 import argparse
 import gzip
+import hashlib
+import re
 import json
 from pathlib import Path
 import struct
 
-from check_otg20 import check_backup, has_header
+from check_otg20 import PARTS, check_backup, has_header
+from check_build20_layout import block_path, capacities
+from check_build20_chain import load_tool, parse
 from check_recore85 import TARGET, boot_evidence, usb
 from check_dzi1_firmware import PORT, PORT_LENGTH
 from audit_recore18 import TEST10_VENDOR
@@ -32,6 +36,59 @@ def check_image(data, release, config):
         raise ValueError("running config differs from backup")
 
 
+def check_capacities(lengths, read):
+    if set(lengths) != PARTS:
+        raise ValueError("incomplete backup inventory")
+
+    def mappings():
+        links = {}
+        for name in sorted(PARTS | {"vbmeta_system"}):
+            link = read("readlink", block_path(name)).decode().strip()
+            device = r"dm-[0-9]+" if name.endswith("_dlkm") else r"sd[a-z][0-9]+"
+            if not re.fullmatch("/dev/block/" + device, link):
+                raise ValueError("unrecognized mapping for " + name)
+            links[name] = link
+        return links
+
+    links = mappings()
+    sizes = capacities(read("cat", "/proc/partitions").decode(), links)
+    if links != mappings():
+        raise ValueError("mapping changed during inspection")
+    for name in sorted(PARTS):
+        if lengths[name] != sizes[name]:
+            raise ValueError("backup differs from reported capacity for " + name)
+    return sizes["vbmeta_system"]
+
+
+def matches_hash(row, data):
+    if (row.hash_algorithm not in ("sha256", "sha512") or row.flags
+            or not 0 < row.image_size <= len(data)):
+        return False
+    digest = hashlib.new(row.hash_algorithm, row.salt)
+    digest.update(data[:row.image_size])
+    return digest.digest() == row.digest
+
+
+def inspect_parent(folder):
+    tool = load_tool()
+    path = folder / "vbmeta.img"
+    footer, header, rows, _ = parse(tool, path)
+    if footer:
+        raise ValueError("expected standalone vbmeta")
+    signed = bool(header.algorithm_type) and tool.verify_vbmeta_signature(header, path.read_bytes())
+    print("Saved parent flags:", header.flags, "embedded signature valid:", signed)
+    for name in ("boot", "vendor_boot", "init_boot"):
+        direct = [r for r in rows if isinstance(r, tool.AvbHashDescriptor) and r.partition_name == name]
+        if len(direct) > 1:
+            raise ValueError("ambiguous parent hash for " + name)
+        match = matches_hash(direct[0], (folder / (name + ".img")).read_bytes()) if direct else None
+        print(name, "direct parent hash:", "absent" if match is None else match)
+    chains = {r.partition_name for r in rows if isinstance(r, tool.AvbChainPartitionDescriptor)}
+    print("Saved parent chains vbmeta_system:", "vbmeta_system" in chains)
+    if header.flags or not signed:
+        print("BLOCKED: saved parent cannot establish verified boot.")
+
+
 def review(folder, read=usb):
     for prop, value in TARGET.items():
         if read("getprop", prop).strip() != value.encode():
@@ -40,6 +97,9 @@ def review(folder, read=usb):
     version = read("uname", "-v").decode().strip()
     check_identity(json.loads((folder / "backup.json").read_bytes()), release, version)
     check_backup(folder)
+    missing = check_capacities({k: (folder / (k + ".img")).stat().st_size for k in PARTS}, read)
+    print("Eight reported capacities match. Uncovered vbmeta_system bytes:", missing)
+    inspect_parent(folder)
     boot = (folder / "boot.img").read_bytes()
     config = gzip.decompress(read("cat", "/proc/config.gz"))
     check_image(boot, release, config)

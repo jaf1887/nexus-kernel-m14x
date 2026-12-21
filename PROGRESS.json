@@ -1240,6 +1240,23 @@
       "physical_rollback_verified": false,
       "hardware_writes": false,
       "flash_approved": false
+    },
+    "backup_coverage": {
+      "matching_reported_capacities": 8,
+      "sector_counts_verified": false,
+      "uncovered_vbmeta_system_bytes": 65536,
+      "saved_parent_flags": 3,
+      "saved_parent_signature_valid": false,
+      "saved_boot_hash_matches": false,
+      "direct_hash_absent": [
+        "vendor_boot",
+        "init_boot"
+      ],
+      "vbmeta_system_chained": false,
+      "live_contents_verified": false,
+      "physical_rollback_verified": false,
+      "host_tests_passed": 92,
+      "flash_approved": false
     }
   }
 }

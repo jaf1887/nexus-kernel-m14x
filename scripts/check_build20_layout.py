@@ -96,7 +96,7 @@ def avb_mounts(text):
 def block_path(name):
     if name in LOGICAL + ("vendor_dlkm", "system_dlkm"):
         return "/dev/block/mapper/" + name
-    if name in PHYSICAL + ("super", "vbmeta_system"):
+    if name in PHYSICAL + ("super", "vbmeta_system", "init_boot"):
         return "/dev/block/by-name/" + name
     raise ValueError("unrecognized partition")
 

@@ -15,6 +15,45 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class BackupCoverage(unittest.TestCase):
+    def test_live_sizes_and_mapping_changes(self):
+        from check_current_backup import PARTS, check_capacities
+        names = sorted(PARTS | {"vbmeta_system"})
+        links = {name: ("dm-" if name.endswith("_dlkm") else "sda") + str(i)
+                 for i, name in enumerate(names)}
+        table = "".join(f"8 {i} 64 {links[n]}\n" for i, n in enumerate(names))
+        def read(cmd, path):
+            if cmd == "cat":
+                return table.encode()
+            return ("/dev/block/" + links[path.split("/")[-1]]).encode()
+        sizes = dict.fromkeys(PARTS, 65536)
+        self.assertEqual(check_capacities(sizes, read), 65536)
+        for bad in ({}, sizes | {"system_dlkm": 1}, sizes | {"boot": 65537}):
+            with self.assertRaises(ValueError):
+                check_capacities(bad, read)
+        def changing(cmd, path):
+            if cmd == "cat":
+                links["boot"] = "sda99"
+            return read(cmd, path)
+        with self.assertRaisesRegex(ValueError, "mapping changed"):
+            check_capacities(sizes, changing)
+        links["boot"] = "dm-2"
+        with self.assertRaisesRegex(ValueError, "unrecognized"):
+            check_capacities(sizes, read)
+
+    def test_descriptor_coverage(self):
+        from types import SimpleNamespace
+        import hashlib
+        from check_current_backup import matches_hash
+        row = SimpleNamespace(hash_algorithm="sha256", flags=0, salt=b"s", image_size=3,
+                              digest=hashlib.sha256(b"sabc").digest())
+        self.assertTrue(matches_hash(row, b"abc padding"))
+        self.assertFalse(matches_hash(row, b"abd"))
+        self.assertFalse(matches_hash(row, b"ab"))
+        row.flags = 1
+        self.assertFalse(matches_hash(row, b"abc"))
+
+
 class PairRecovery(unittest.TestCase):
     def test_rollback(self):
         from check_pair_recovery import simulate

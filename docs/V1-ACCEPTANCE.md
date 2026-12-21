@@ -94,3 +94,22 @@ This assumes that recovery can run independently and read intact backups.
 It does not test storage durability, a device installer, startup after power
 loss, the installed parent signature, or the ability to enter recovery.
 A transport ZIP with no installer cannot qualify for alpha.
+
+## Backup coverage and parent verification
+
+Run `python -B scripts/check_current_backup.py work-audit/kf-current` from
+the Windows checkout with one authorized M14 attached and the pinned AOSP
+tool available. Exit 2 means inspection completed without authorizing a
+flash. The check reads the name mappings twice around /proc/partitions.
+All eight raw file sizes matched the reported KiB capacities. Android
+denied separate sector-count reads. The manifest excludes the additional
+65,536-byte vbmeta_system partition. The development copy is unsuitable
+as evidence of the installed contents.
+
+The saved vbmeta has flags 3 and fails embedded signature validation.
+Its boot hash disagrees with the saved boot image. It has no direct hash
+for vendor_boot or init_boot and no chain descriptor for vbmeta_system.
+These are findings about the backup only. Android's locked and green
+properties cannot resolve them. Treat this set as unsuitable for proving
+a verified rollback. Obtain authenticated matching metadata and independent
+recovery evidence before any physical trial. Preserve the original images.
