@@ -682,6 +682,29 @@
     ],
     "hardware_verified": false,
     "release_approved": false,
-    "pending": "Compile and verify matching vendor_boot module, resolve packaging blockers and test OTG on device"
+    "pending": "Verify a signed vendor_boot integration, resolve packaging blockers and test OTG on device",
+    "build20": {
+      "status": "success",
+      "profile": "recore85-lz4-nexus",
+      "sha": "63deef1ccba14639f35f3c11ff03092b69da266b",
+      "artifact_sha256": "84c3f3e94620d2c2d6d544144ea71b130f4ef5ce3426cbd5f562e71764323ef3",
+      "artifact": 17447171486,
+      "run": 50816795111,
+      "xhci_sha256": "62f9ee9c78b94c780ad8ba6f6f4d483a36f1fbd256f387b52267056bd6b55652",
+      "verified_imports": 80,
+      "verified_exports": 2,
+      "hardware_verified": false,
+      "flashable": false,
+      "draft": 491068445,
+      "source_patch_attached": true,
+      "blocked": [
+        "partition layout",
+        "verified boot",
+        "repack controls",
+        "unsigned raw module",
+        "mixed vibrator symbols",
+        "device verification"
+      ]
+    }
   }
 }
