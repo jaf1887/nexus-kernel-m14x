@@ -219,3 +219,23 @@ It rejects contradictory lock properties. The r3 stock installer is unchanged.
 Kernel Flasher requires working root authorization before installation.
 An installed app or an unlocked bootloader alone does not provide that access.
 Do not flash before reviewing the backup comparison and rollback procedure.
+
+## ReCore M14x test 10 comparison
+
+[Upstream build](https://github.com/Abhinav-Sharmaaaa/ReCoreUI-Revamp/actions/runs/49290562040)
+and [maintainer test files](https://huggingface.co/datasets/Abhinav2654/RecoreUI-Revamp/tree/main/tests/m14x).
+
+Four entries were read from the test ZIP. The full ROM was not downloaded or
+verified. Its boot, dtbo and vbmeta images match the original reference.
+Android Verified Boot signature verification still fails for vbmeta.
+A signed ZIP does not establish a signed boot chain.
+
+The vendor_boot image differs. Across 297 vendor modules only xhci-exynos.ko
+changed. The new driver contains the upstream USB host fix. Versioned imports,
+dependencies, vermagic and exported symbol providers match the old set.
+No hardware test was performed. Do not flash test 10 or mix its partitions
+with Build 19 based on these checks.
+
+Append `--compare-test10 /path/to/test10/vendor_boot.img` to the Linux
+backup comparison command to reproduce the driver assessment. This option
+never changes the images accepted by the installer.

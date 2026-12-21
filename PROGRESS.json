@@ -636,5 +636,19 @@
       "otg_fix_present": false,
       "release_approved": false
     }
+  },
+  "recore85_test10_review": {
+    "run": 49290562040,
+    "scope": "four boot-related ZIP entries, not entire ROM",
+    "unchanged": [
+      "boot.img",
+      "dtbo.img",
+      "vbmeta.img"
+    ],
+    "vendor_modules": 297,
+    "changed_driver": "xhci-exynos.ko",
+    "driver_contract_changes": 0,
+    "vbmeta_verification": "failed",
+    "release_approved": false
   }
 }

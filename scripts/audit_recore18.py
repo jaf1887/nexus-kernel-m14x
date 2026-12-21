@@ -22,12 +22,21 @@ DIGEST = "f1d4701d166ef9fb67d3276e7872709f1bd33b3c20b284346e6872a1b7777cf3"
 REVISION = "e44f0838e09f70077697e3196676f8f3193bc19b"
 
 
+TEST10_VENDOR = "7361e0908a05420a2b40f776c7daa8e7d8c94db6cd13afd20df0fbf2b2b956f9"
+TEST10_XHCI = "01e8c5c3de4f84ba3586e180b058b651974e29072858dfe8af9688560144d8bb"
+
+
 def drivers_from_vendor(blob):
-    if sha(blob) != PORT["vendor_boot.img"]:
+    drivers, exports, _ = _inventory(blob, PORT["vendor_boot.img"])
+    return drivers, exports
+
+
+def _inventory(blob, expected):
+    if sha(blob) != expected:
         raise ValueError("wrong vendor image")
     size = struct.unpack_from("<I", blob, 24)[0]
     data = subprocess.check_output(["lz4", "-dc"], input=blob[4096:4096+size])
-    drivers, exports = {}, {}
+    drivers, exports, hashes = {}, {}, {}
     # Locate newc headers across concatenated archives in this exact ramdisk.
     for match in re.finditer(rb"070701[0-9A-Fa-f]{104}", data):
         p = match.start()
@@ -42,6 +51,7 @@ def drivers_from_vendor(blob):
         if name in drivers:
             raise ValueError("duplicate vendor module")
         drivers[name] = (info, refs)
+        hashes[name] = sha(elf)
         if b"__ksymtab_strings" not in elf:
             continue
         # kmod inspection only. Never insert a driver or extract to disk.
@@ -59,7 +69,18 @@ def drivers_from_vendor(blob):
             exports[symbol] = (name, int(crc, 16))
     if len(drivers) != 297:
         raise ValueError("incomplete vendor modules")
-    return drivers, exports
+    return drivers, exports, hashes
+
+
+def compare_test10(original, newer):
+    drivers, exports, hashes = original
+    candidate, providers, updated = newer
+    if drivers != candidate or exports != providers or hashes.keys() != updated.keys():
+        raise ValueError("test 10 driver contract drift")
+    changes = [name for name in hashes if hashes[name] != updated[name]]
+    if len(changes) != 1 or updated[changes[0]] != TEST10_XHCI:
+        raise ValueError("unexpected test 10 driver changes")
+    print("Only the reviewed xHCI driver differs. No runtime or AVB approval.")
 
 
 def check_delta(current, reported):
@@ -152,7 +173,12 @@ if __name__ == "__main__":
     parser.add_argument("--dzi1-booster", type=Path, help="DZI1 vendor_dlkm reference only")
     parser.add_argument("--nexus", action="store_true")
     parser.add_argument("--backup-layout", nargs=2, type=Path, metavar=("KF_DIRECTORY", "DZI1_DIRECTORY"))
+    parser.add_argument("--compare-test10", type=Path, help="separate diagnostic vendor_boot only")
     args = parser.parse_args()
+    if args.compare_test10:
+        old = PORT["vendor_boot.img"]
+        compare_test10(_inventory(pinned(args.reference / "vendor_boot.img", old), old),
+                       _inventory(pinned(args.compare_test10, TEST10_VENDOR), TEST10_VENDOR))
     if args.backup_layout:
         if not args.dzi1_booster:
             parser.error("supply the input booster from the backed-up vendor_dlkm")

@@ -682,3 +682,17 @@ class BackupLayout(unittest.TestCase):
             (backup / "boot.img").write_bytes(b"romend")
             with self.assertRaises(ValueError):
                 a.verify_backup_layout(backup, stock, ref)
+
+
+class VendorReview(unittest.TestCase):
+    def test_test10_is_diagnostic_only(self):
+        from audit_recore18 import TEST10_XHCI, compare_test10
+        old = ({"usb": 1}, {"export": 2}, {"usb": "old", "other": "same"})
+        hashes = old[2] | {"usb": TEST10_XHCI}
+        with patch("builtins.print"):
+            compare_test10(old, (old[0], old[1], hashes))
+        for changed in [({}, old[1], hashes), (old[0], {}, hashes),
+                        (old[0], old[1], hashes | {"other": "changed"}),
+                        (old[0], old[1], {"usb": TEST10_XHCI}), old]:
+            with self.assertRaises(ValueError):
+                compare_test10(old, changed)
