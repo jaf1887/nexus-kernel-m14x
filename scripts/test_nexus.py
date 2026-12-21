@@ -1085,6 +1085,30 @@ class RecoveryBackup(unittest.TestCase):
             self.assertEqual((folder / "boot.img").read_bytes(), b"xyz")
 
 
+class SignedPairTransport(unittest.TestCase):
+    def test_exact_pair_and_readback(self):
+        from check_signed_pair import encode, check_archive
+        images = {"boot": b"kernel", "vendor_boot": b"vendor"}
+        data = encode(images)
+        self.assertEqual(data, encode(dict(reversed(list(images.items())))))
+        check_archive(data, images)
+        with self.assertRaisesRegex(ValueError, "payload changed"):
+            check_archive(data, images | {"boot": b"broken"})
+        for incomplete in ({"boot": b"kernel"}, images | {"vbmeta": b"parent"}):
+            with self.assertRaisesRegex(ValueError, "exact boot pair"):
+                encode(incomplete)
+
+    def test_executable_and_unknown_entries_rejected(self):
+        from check_signed_pair import encode, check_archive
+        images = {"boot": b"kernel", "vendor_boot": b"vendor"}
+        for name in ("META-INF/com/google/android/update-binary", "../vendor_boot.img"):
+            data = io.BytesIO(encode(images))
+            with zipfile.ZipFile(data, "a") as z:
+                z.writestr(name, b"test")
+            with self.assertRaisesRegex(ValueError, "inventory"):
+                check_archive(data.getvalue(), images)
+
+
 class KernelFlasher(unittest.TestCase):
     def test_kernel_only_rejects_vendor_change_and_missing_signed_bytes(self):
         import package_recore as k

@@ -382,3 +382,22 @@ The kernel-only packager now rejects a required vendor update or a
 repacked boot that differs from the signed target. The OTG driver lives
 in vendor boot. A future release needs a verified, byte-preserving path
 for both images, compatible ROM metadata and hardware validation.
+
+### Build 21 ZIP extraction
+
+Run `python3 -B scripts/check_signed_pair.py VENDOR_BOOT RUNTIME_ZIP KERNEL_FLASHER_APK`
+under WSL in the D checkout. Inputs are the signed CSC review vendor boot,
+the archived Nexus AnyKernel3 runtime and Kernel Flasher 1.6.0. The check
+uses the private signed Build 21 boot image and offline DZI1 reference.
+It checks the pinned BusyBox and emulator hashes before running them as
+an unprivileged user. The test executes no installer or APK.
+
+Both the ZIP's ARM BusyBox and the app's ARM64 fallback extracted the same
+30,683,279-byte archive into separate temporary directories. Each path
+preserved both full images, including the signed footers. AOSP avbtool
+verified each payload against the local public key. Both descriptors
+matched the signed development parent.
+
+This tests ZIP extraction only. The temporary ZIP contains no installer
+and is discarded. It cannot replace the six logical partitions or
+establish device trust. The boot-only installer remains incompatible.

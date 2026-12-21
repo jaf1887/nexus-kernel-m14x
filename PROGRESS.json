@@ -1137,6 +1137,20 @@
         "arm64_control_ramdisk_bytes": 15662517,
         "installed_app_executed": false,
         "release_approved": false
+      },
+      "pair_transport_review": {
+        "zip_sha256": "82d56d086347e9122d69148d0a18b2208d804859b88b14dae6867defe7ace748",
+        "zip_bytes": 30683279,
+        "archive_arm_busybox_verified": true,
+        "app_arm64_busybox_verified": true,
+        "byte_matches_per_extractor": 2,
+        "verified_child_signatures_per_extractor": 2,
+        "reference_descriptor_matches_per_extractor": 2,
+        "installer_included": false,
+        "device_modified": false,
+        "device_trust_verified": false,
+        "flash_approved": false,
+        "host_tests_passed": 86
       }
     }
   },
