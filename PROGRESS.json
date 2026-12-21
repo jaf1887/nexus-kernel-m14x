@@ -528,5 +528,13 @@
       "partition_verification": "requires trusted backups",
       "release_approved": false
     }
+  },
+  "recovery_backup_check": {
+    "raw_twrp_emmc_win": true,
+    "duplicate_aliases_rejected": true,
+    "prefix_never_accepted_as_stock": true,
+    "host_tests": 35,
+    "trusted_installed_backup_verified": false,
+    "release_approved": false
   }
 }

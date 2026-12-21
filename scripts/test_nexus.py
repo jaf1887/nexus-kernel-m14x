@@ -262,6 +262,32 @@ class Firmware(unittest.TestCase):
         self.assertEqual(status(match | {"dtbo.img": "ReCore-Revamp 8.5"}), 2)
         self.assertEqual(status({"boot.img": "DZI1"}), 3)
 
+    def test_recovery_backup_is_never_trimmed(self):
+        import tempfile
+        import check_dzi1_firmware as fw
+        with tempfile.TemporaryDirectory() as folder, patch.multiple(
+                fw, STOCK={"boot.img": (5, sha(b"stock"))},
+                PORT={"boot.img": sha(b"rom")}, PORT_LENGTH={"boot.img": 3}):
+            root = ROOT / folder
+            backup = root / "boot.emmc.win"
+            for data, label in [(b"rom", "ReCore-Revamp 8.5"),
+                                (b"rom\0\0", "ReCore prefix, zero tail"),
+                                (b"romXY", "ReCore prefix, nonzero tail"),
+                                (b"bad", "short or encoded image")]:
+                backup.write_bytes(data)
+                self.assertEqual(fw.inspect(root), {"boot.img": label})
+                self.assertEqual(fw.status(fw.inspect(root)), 2)
+            backup.write_bytes(b"stock")
+            self.assertEqual(fw.status(fw.inspect(root)), 0)
+            (root / "boot.img").write_bytes(b"stock")
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                fw.inspect(root)
+            with zipfile.ZipFile(root / "backup.zip", "w") as z:
+                z.writestr("boot.emmc.win", b"stock")
+                z.writestr("./boot.img", b"other")
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                fw.inspect(root / "backup.zip")
+
     def test_reject_duplicate_or_oversize(self):
         import tempfile
         from check_dzi1_firmware import inspect

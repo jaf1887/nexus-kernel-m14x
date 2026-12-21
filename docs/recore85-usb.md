@@ -111,3 +111,21 @@ The check reads the certificate size and SHA-256 against the pinned source
 and checks the embedded digest and single-manager configuration. It cannot
 verify a different kernel or authorize release. Keep signature enforcement
 enabled. Do not pair the published Nexus APKs with Build 18.
+
+## Check a recovery backup before using it for rollback
+
+Keep the original backup private and intact. Run the following on a local
+directory or a ZIP with the raw files at its root.
+
+~~~sh
+python3 -B scripts/check_dzi1_firmware.py "$BACKUP"
+~~~
+
+Look for boot, init_boot, vendor_boot and dtbo. The checker recognizes
+`.img` and single raw TWRP `.emmc.win` files. Split archives, compressed
+backups and encrypted recovery containers need separate verification.
+Duplicate aliases are rejected. A ReCore prefix means only the beginning
+matches the ROM payload. Even a zero tail leaves the stock installer blocked.
+The check never pads, trims or writes a partition. It cannot establish which
+device produced the backup. Exit 0 only means all four full hashes match
+the stock DZI1 reference. It never authorizes a flash.

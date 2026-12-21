@@ -20,12 +20,20 @@ PORT = {
 }
 
 
+PORT_LENGTH = {"boot.img": 49278976, "vendor_boot.img": 15757312, "dtbo.img": 687196}
+
+
 def inspect(source):
     if source.is_symlink():
         raise ValueError("use a local regular ZIP or directory")
     results = dict.fromkeys(STOCK, "missing")
 
+    aliases = {filename: name for name in STOCK
+               for filename in (name, name.removesuffix(".img") + ".emmc.win")}
+
     def compare(name, size, read):
+        if results[name] != "missing":
+            raise ValueError("duplicate " + name)
         limit, digest = STOCK[name]
         if size > limit:
             results[name] = "oversize"
@@ -38,12 +46,19 @@ def inspect(source):
             results[name] = "DZI1"
         elif PORT.get(name) == actual:
             results[name] = "ReCore-Revamp 8.5"
+        elif size != limit:
+            results[name] = "short or encoded image"
+        elif name in PORT and sha(data[:PORT_LENGTH[name]]) == PORT[name]:
+            # A full backup may include stale or signed bytes after the ROM payload.
+            # Neither case is an exact stock partition match.
+            tail = "nonzero" if any(data[PORT_LENGTH[name]:]) else "zero"
+            results[name] = "ReCore prefix, " + tail + " tail"
         else:
             results[name] = "different"
 
     if source.is_dir():
-        for name in STOCK:
-            item = source / name
+        for filename, name in aliases.items():
+            item = source / filename
             if item.is_symlink():
                 raise ValueError("unexpected link " + name)
             if item.is_file():
@@ -52,10 +67,8 @@ def inspect(source):
     elif source.is_file():
         with ZipFile(source) as archive:
             for entry in archive.infolist():
-                name = entry.filename.removeprefix("./")
-                if name in STOCK:
-                    if results[name] != "missing":
-                        raise ValueError("duplicate " + name)
+                name = aliases.get(entry.filename.removeprefix("./"))
+                if name is not None:
                     with archive.open(entry) as stream:
                         compare(name, entry.file_size, stream.read)
     else:
