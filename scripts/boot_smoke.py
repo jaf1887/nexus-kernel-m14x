@@ -102,9 +102,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("minimal", "android", "reference", "usb"), default="minimal")
     mode = parser.parse_args().mode
-    root = WORK / "arm64-smoke"
-    if not str(root).startswith("/mnt/d/") or root.resolve() != root or not shutil.which("setpriv"):
-        raise ValueError("run in WSL from D")
     data = (WORK / "otg20-private/presign/boot.img.unsigned").read_bytes()
     if (len(data), sha(data)) != INPUTS["boot"]:
         raise ValueError("wrong staging input")
@@ -112,6 +109,13 @@ def main():
         check_backup(WORK / "kf-current")
         data = (WORK / "kf-current/boot.img").read_bytes()
     kernel = data[4096:4096+struct.unpack_from("<I", data, 8)[0]]
+    return run_guest(kernel, mode)
+
+
+def run_guest(kernel, mode):
+    root = WORK / "arm64-smoke"
+    if not str(root).startswith("/mnt/d/") or root.resolve() != root or not shutil.which("setpriv"):
+        raise ValueError("run in WSL from D")
     if kernel[56:60] != b"ARMd":
         raise ValueError("bad ARM64 header")
     with tempfile.TemporaryDirectory(dir=root) as name:
@@ -176,7 +180,7 @@ def main():
             return 2  # Generic virt lacks M14x hardware and Android partitions.
         check_console(logs)
         print("Guest warnings:", logs.count(b"WARNING:"))
-        print("Build 20 reached synthetic PID 1 on QEMU virt. No Android or M14 boot claim.")
+        print("The staged kernel reached synthetic PID 1 on QEMU virt. No Android or M14 boot claim.")
 
 
 if __name__ == "__main__":

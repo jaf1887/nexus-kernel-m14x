@@ -15,6 +15,25 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class NexusRebuild(unittest.TestCase):
+    def test_reuse_only_unchanged_host_driver_and_trees(self):
+        from check_nexus_rebuild import HOST, compare
+        old = {HOST: "reviewed", "other.ko": "previous", "m14.dtb": "tree"}
+        self.assertEqual(compare(old, old), 0)
+        self.assertEqual(compare(old, old | {"other.ko": "new"}), 1)
+        for case in (old | {HOST: "new"}, old | {"m14.dtb": "different"},
+                     old | {"extra.ko": "new"}, {HOST: "reviewed"}):
+            with self.assertRaises(ValueError):
+                compare(old, case)
+
+    def test_incomplete_inventory(self):
+        from check_nexus_rebuild import HOST, inventory
+        for entries in ([], [(HOST, b"one"), (HOST, b"two")]):
+            with patch("check_nexus_rebuild.files", return_value=entries):
+                with self.assertRaises(ValueError):
+                    inventory(None)
+
+
 class SuperReview(unittest.TestCase):
     def fixture(self, overlap=False):
         from check_build20_super import MIB, NAMES

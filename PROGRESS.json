@@ -1075,6 +1075,51 @@
         "kernel_only_install_supported": false,
         "flash_approved": false
       }
+    },
+    "build21": {
+      "run": 50902414326,
+      "sha": "9f2d4a60c8d38085f5fc585be47f474da8401f40",
+      "profile": "recore85-lz4-nexus",
+      "status": "success",
+      "attempt": 1,
+      "hardware_verified": false,
+      "flashable": false,
+      "artifact": 17485605595,
+      "artifact_sha256": "4a4945c2e0b34da5508502cd5a100d430bff8ae008eaf1f4a8e6d2b2a8fff713",
+      "image_sha256": "6ca8176cca72845fa5ddb7fcd59305cca96eba9b98cb7ec787af0e5741f6de7c",
+      "xhci_sha256": "62f9ee9c78b94c780ad8ba6f6f4d483a36f1fbd256f387b52267056bd6b55652",
+      "boot_payload_sha256": "7fd9183c8867e636fa51c94edc472b593d8d07f3a27cba0c7d11aacef67abe9b",
+      "vendor_payload_matches_20": true,
+      "modules_identical": 298,
+      "trees_identical": 169,
+      "exports_matched": 7946,
+      "synthetic_pid1_verified": true,
+      "guest_warnings": 0,
+      "host_tests_passed": 83,
+      "zip_readback": true,
+      "android_boot_verified": false,
+      "flash_approved": false,
+      "signing_review": {
+        "boot_signed_sha256": "83ba83893e48e2e46266845c7e9d349b8e2317203f358e273996af30aef672af",
+        "reference_sha256": "f98e721f5b6cbb6cf5b867a44fa44a332f56833c43546d8291ec003d2fd98037",
+        "algorithm": "SHA256_RSA4096",
+        "signer": "local development",
+        "boot_hash_verified": true,
+        "reference_signature_verified": true,
+        "unchanged_reference_rows": 24,
+        "flags": 0,
+        "device_trust_verified": false
+      },
+      "compiler": "Ubuntu clang 18.1.3",
+      "raw_archive_only": true,
+      "device_tested": false,
+      "release_approved": false,
+      "blocked": [
+        "installed logical layout differs",
+        "device AVB trust unverified",
+        "no physical boot, recovery or OTG tests",
+        "upstream Manager not an in-place upgrade"
+      ]
     }
   },
   "nexus_manager_35307_v2": {

@@ -330,3 +330,30 @@ the mappings by 105,570,304 bytes combined. The private layout
 allocates 272,179,200 additional bytes including alignment and headroom.
 Trimming padding cannot make this a kernel-only update. This measurement
 does not read live partition contents or establish device key trust.
+
+## Build 21 rebuild
+
+[GitHub Actions run 50902414326](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50902414326)
+compiled the recore85-lz4-nexus profile from revision 9f2d4a6. The raw
+ZIP is development evidence only. **Do not install it with Kernel Flasher
+or TWRP.** It contains no installer.
+
+In WSL on the D checkout with the pinned private audit inputs, run
+`python3 -B scripts/check_nexus_rebuild.py 21 --smoke`. This checks the
+two Actions archives against PROGRESS.json, the embedded configuration,
+the pinned BakaSU identity, the OTG patch, and the compiled files. It
+reconstructs private unsigned payloads using the backed-up v4 layout.
+The synthetic ARM64 guest receives no device storage or network access.
+
+Build 21 has the same 7,946 exported symbol versions, 298 module binaries
+and 169 device tree files as Build 20. The kernel Image differs. Observed
+differences include the timestamp, generated module certificate and
+export table addresses. The private vendor boot payload is byte-identical.
+The new kernel reached synthetic PID 1 in QEMU with no reported warnings.
+
+A separate offline signing test verified the new boot hash and locally
+signed DZI1 reference. Only the boot descriptor changed among 25 entries.
+The other 24 entries were compared to the previous offline reference.
+The reference still requires the revised logical layout. Neither that
+layout nor device trust, recovery, OTG operation or an Android boot has
+been demonstrated on the phone. No signing material or backup is included.
