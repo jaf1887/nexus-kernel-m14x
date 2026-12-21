@@ -1016,7 +1016,48 @@
         "vendor": 289796096,
         "vendor_dlkm": 229376
       },
-      "flash_approved": false
+      "flash_approved": false,
+      "resupplied_rom_archive_digest_matches": true,
+      "downloaded_ap_and_bl_parents_match_checked_stock": true,
+      "downloaded_ap_system_parent_matches_checked_stock": true,
+      "alternate_matching_parent_found": false
+    },
+    "offline_logical_repair": {
+      "maintainer_revision": "a4485c29fe9448b03414473dd7b390d0503cd39c",
+      "published_rom_matches_supplied_zip": true,
+      "source_super_crc_matches_zip": true,
+      "proposed_logical_bytes": 6932135936,
+      "group_limit": 8283750400,
+      "geometry_preserved": true,
+      "live_layout_matches": false,
+      "full_chain_verified": false,
+      "device_trust_verified": false,
+      "flash_approved": false,
+      "erofs_checks_passed": 6,
+      "source_filesystems_preserved": 6,
+      "packed_partition_matches": 6,
+      "super_bytes": 8287944704,
+      "group_bytes_free": 1351614464,
+      "lp_metadata_copies_verified": 4,
+      "signed_logical_trees_verified": 6,
+      "fec_roots": 2,
+      "logical_parent_preserved_non_tree_descriptors": 17,
+      "logical_parent_firmware_reference_mismatches": 5,
+      "host_tests_passed": 78,
+      "reference_profile": {
+        "offline_dzi1_avbtool_follow_chain_passed": true,
+        "payloads_verified": 19,
+        "direct_and_chained_hashes": 11,
+        "hashtrees": 8,
+        "stock_firmware_descriptors_preserved": 7,
+        "stock_chain_locations_preserved": true,
+        "flags": 0,
+        "signer": "local development",
+        "inherited_properties_match_runtime": false,
+        "live_firmware_measured": false,
+        "device_tested": false,
+        "flash_approved": false
+      }
     }
   },
   "nexus_manager_35307_v2": {

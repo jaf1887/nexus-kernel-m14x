@@ -15,6 +15,88 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class SuperReview(unittest.TestCase):
+    def fixture(self, overlap=False):
+        from check_build20_super import MIB, NAMES
+        import hashlib
+        raw = bytearray(MIB)
+        g = bytearray(52)
+        struct.pack_into("<II", g, 0, 0x616c4467, 52)
+        struct.pack_into("<III", g, 40, 65536, 2, 4096)
+        g[8:40] = hashlib.sha256(g).digest()
+        raw[4096:4148] = raw[8192:8244] = g
+        t = bytearray(616)
+        for i, name in enumerate(NAMES):
+            struct.pack_into("<36s4I", t, i*52, name.encode(), 1, i, 1, 1)
+            start = 2048 if overlap else (i+1)*2048
+            struct.pack_into("<QIQI", t, 312+i*24, 2048, 0, start, 0)
+        h = bytearray(128)
+        struct.pack_into("<IHHI", h, 0, 0x414c5030, 10, 0, 128)
+        struct.pack_into("<I", h, 44, len(t))
+        struct.pack_into("<6I", h, 80, 0, 6, 52, 312, 6, 24)
+        h[48:80] = hashlib.sha256(t).digest()
+        h[12:44] = hashlib.sha256(h).digest()
+        for i in range(12288, 12288+4*65536, 65536):
+            raw[i:i+744] = h+t
+        return raw
+
+    def test_dzi1_comparison_rejects_drift(self):
+        from types import SimpleNamespace
+        from check_build20_super import NAMES, check_reference
+
+        class Row:
+            def __init__(self, name):
+                self.partition_name = name
+                self.flags = 0
+                self.public_key = b"dev"
+                self.rollback_index_location = 1
+
+            def encode(self):
+                return self.partition_name.encode()
+
+        class Property:
+            def encode(self):
+                return b"prop"
+
+        tool = SimpleNamespace(AvbChainPartitionDescriptor=Row, AvbPropertyDescriptor=Property)
+        names = "boot vendor_boot recovery dtbo prism optics bootloader fld harx init_boot keystorage ldfw tzsw"
+        rows = [Row(n) for n in names.split()+list(NAMES)] + [Property() for _ in range(6)]
+        stock = [Row(n) for n in names.split()+list(NAMES)]
+        trees = [n.encode() for n in sorted(NAMES)]
+        check_reference(tool, rows, stock, rows, trees, b"dev")
+        with self.assertRaisesRegex(ValueError, "key or rollback"):
+            check_reference(tool, rows, stock, rows, trees, b"other")
+        with patch.object(rows[3], "rollback_index_location", 9), self.assertRaises(ValueError):
+            check_reference(tool, rows, stock, rows, trees, b"dev")
+        with patch.object(rows[6], "encode", return_value=b"bad"), self.assertRaises(ValueError):
+            check_reference(tool, rows, stock, rows, trees, b"dev")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            check_reference(tool, rows+[rows[0]], stock, rows, trees, b"dev")
+
+    def test_super_corruption_and_overlap(self):
+        from check_build20_super import layout, MIB
+        data = self.fixture()
+        self.assertEqual(layout(io.BytesIO(data))[0]["system"], (MIB, MIB))
+        for pos in (4100, 12288+80, 12288+3*65536+500):
+            damaged = data.copy()
+            damaged[pos] ^= 1
+            with self.assertRaises(ValueError):
+                layout(io.BytesIO(damaged))
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            layout(io.BytesIO(self.fixture(overlap=True)))
+
+    def test_super_truncation_and_non_extent_changes(self):
+        from check_build20_super import fixed_metadata, digest
+        data = self.fixture()
+        old = fixed_metadata(data)
+        data[12288+440] ^= 1
+        self.assertEqual(old, fixed_metadata(data))
+        data[12288+584] ^= 1
+        self.assertNotEqual(old, fixed_metadata(data))
+        with self.assertRaisesRegex(ValueError, "truncated"):
+            digest(io.BytesIO(b"short"), 0, 6)
+
+
 class Build20Layout(unittest.TestCase):
     def test_extra_tree_coverage_comes_from_parent(self):
         from types import SimpleNamespace

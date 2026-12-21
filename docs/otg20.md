@@ -278,3 +278,40 @@ byte for byte. This comparison does not measure live partition contents.
 A compatible signed ROM build must provide the missing verification data
 and sufficient space for the verified filesystems. Preserve the mount
 checks and obtain the complete matching image set from the ROM builder.
+
+### Private ReCore 8.5 logical image repair
+
+The [maintainer release](https://huggingface.co/datasets/Abhinav2654/RecoreUI-Revamp/tree/a4485c29fe9448b03414473dd7b390d0503cd39c/releases/m14x)
+matches the supplied ZIP by SHA-256. Its raw super image uses the full
+capacity of each EROFS partition. The group still has spare physical space.
+
+A private offline experiment allocated room for SHA-256 trees, two FEC
+roots and development signatures in all six partitions. The new logical
+sizes total 6,932,135,936 bytes within a group limit of 8,283,750,400.
+The raw image remains 8,287,944,704 bytes. The original EROFS data is
+unchanged. The four metadata copies contain the same revised extents.
+
+Run `python3 -B scripts/check_build20_super.py ORIGINAL_SUPER REVIEW_DIR`
+for the byte comparison. It checks the original digest, LP geometry and
+tables, each complete packed extent and all original filesystem bytes.
+Under WSL, add `--previous CSC_REVIEW_DIR` for the separate parent and
+child metadata checks. These checks complement AOSP avbtool verification
+of each child tree. They cannot establish a device root of trust.
+
+**Do not flash.** The layout differs from the installed system. A boot
+or kernel-only ZIP cannot install this change. No live partition has
+been resized or written. The hardware boot and OTG checks remain open.
+
+The logical-only parent carries over all 17 non-tree descriptors, including
+the five incompatible ReCore firmware hashes. The separate offline
+DZI1 reference uses the unmodified Samsung descriptors for bootloader,
+fld, harx, init_boot, keystorage, ldfw and tzsw. The chain slots follow
+the DZI1 parent for dtbo (1), prism (2) and optics (3). Recovery uses
+a direct hash. The comparison keeps the ReCore properties, which describe
+an older Android build and cannot certify the installed security patch.
+Use `--stock DZI1_VBMETA` alongside `--previous` to check these bindings.
+
+The two parents are distinct experiments. No Samsung private key was
+used. Neither parent is established as trusted by the device. A successful
+offline reference comparison does not verify live firmware, encryption,
+rollback counters, recovery, boot or USB behavior.
