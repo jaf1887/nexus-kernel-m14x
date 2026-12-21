@@ -74,6 +74,8 @@ esac""")
 
 
 def prepare(base, reference, artifact, state):
+    if state.get("packaging_blocked"):
+        raise ValueError("Build 19 rejected by Kernel Flasher backup review. Do not flash.")
     if (state.get("status") != "success" or state.get("profile") != PROFILE
             or not state.get("offline_recheck") == "passed"
             or state.get("driver_audit") != "passed" or state.get("apk_controls") != 5):

@@ -1,3 +1,21 @@
+# Build 19 is incompatible with the checked ReCore 8.5 installation
+
+**Do not flash the Build 19 ZIP.** The backup matches its Kernel Flasher
+manifest. The ZIP requires zero-filled tails after the ReCore boot,
+vendor_boot and dtbo payloads. All three full partitions instead match
+the ReCore payloads followed by the remaining stock DZI1 bytes. Only
+init_boot matches the package's full partition requirement.
+
+The Android Verified Boot footers in boot and vendor_boot point to locations
+without valid vbmeta headers. The dtbo content digest and top-level vbmeta
+signature fail verification. The top-level vbmeta matches the ReCore reference.
+These results concern the existing layout. They are independent of whether
+the backup was copied correctly. Restoration has not been tested.
+
+Keep the backup private and unmodified. Do not trim partition images,
+replace the installer's expected hashes or disable verification. A new
+candidate requires a verified boot layout and recovery plan.
+
 # ReCore 8.5 USB comparison
 
 **Do not flash r3 on this ROM.** The DZI1 bootloader alone cannot establish stock partition identity.

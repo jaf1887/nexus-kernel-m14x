@@ -559,7 +559,8 @@
     "prefix_never_accepted_as_stock": true,
     "host_tests": 35,
     "trusted_installed_backup_verified": false,
-    "release_approved": false
+    "release_approved": false,
+    "private_copy_verified": true
   },
   "nexus_v2_local": {
     "variants": 5,
@@ -607,6 +608,22 @@
       "NexusManager-35307-Build19-universal.apk": "e5a5da76d10d818217023afc99afcd95432a928d34349be927318473d8492809",
       "NexusManager-35307-Build19-x86_64.apk": "9bec92948c5bc60811347f4e20fa673dcc18a583f3fbac121d3772cf1b4a9c8f"
     },
-    "manifest": "4c3b11b2a422f59651a697908f9cc77ba532075bff62d8543637380edf0af486"
+    "manifest": "4c3b11b2a422f59651a697908f9cc77ba532075bff62d8543637380edf0af486",
+    "kernel_flasher_review": {
+      "manifest_images_verified": 8,
+      "matches_package": [
+        "init_boot"
+      ],
+      "incompatible": [
+        "boot",
+        "vendor_boot",
+        "dtbo"
+      ],
+      "layout": "ReCore payloads over original DZI1 partition tails",
+      "avb_review": "boot and vendor_boot metadata unavailable, dtbo digest and vbmeta signature failed",
+      "restore_tested": false,
+      "release_approved": false
+    },
+    "packaging_blocked": true
   }
 }

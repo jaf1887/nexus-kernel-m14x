@@ -627,6 +627,13 @@ class KernelFlasher(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "requires successful"):
             k.prepare(None, None, None, {"status": "failure"})
 
+    def test_reject_failed_backup_review_after_successful_build(self):
+        from package_recore import prepare, PROFILE
+        state = dict(status="success", profile=PROFILE, offline_recheck="passed",
+                     driver_audit="passed", apk_controls=5, packaging_blocked=True)
+        with self.assertRaisesRegex(ValueError, "backup review"):
+            prepare(None, None, None, state)
+
     def test_full_partition_binding(self):
         import tempfile
         from pathlib import Path
