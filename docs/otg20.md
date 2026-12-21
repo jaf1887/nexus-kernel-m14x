@@ -49,3 +49,16 @@ layouts, signature trust or load policy.
    validated recovery plan. Keep any diagnostic logs private.
 
 See [partition review](recore85-usb.md) and [release gates](RELEASE_CHECKLIST.md).
+
+## After changing kernels
+
+The earlier backup is historical. Its 5.15.189 kernel differs from the running
+Project 24 kernel. Create a separate raw all-partition Kernel Flasher backup
+without overwriting the original. With one authorized M14 connected, run
+`python -B scripts/check_current_backup.py PATH_TO_PRIVATE_COPY` from the checkout.
+The check compares kernel release, build version and embedded configuration,
+checks all eight file hashes and identifies known vendor payload prefixes.
+Exit 2 still blocks installation. Prefix recognition cannot establish partition
+identity. The running kernel has CONFIG_MODULE_SIG disabled. Build 20 enables
+module signature support without forcing it. Neither observation establishes
+boot image trust or permission to load a particular driver.

@@ -718,6 +718,15 @@
       "restore_tested": false,
       "release_approved": false,
       "host_tests": 54
+    },
+    "current_backup_review": {
+      "prior_backup_matches_running_kernel": false,
+      "current_backup_verified": false,
+      "loaded_module_names": 298,
+      "dependency_edges": 585,
+      "running_module_sig_config": false,
+      "live_partition_identity_verified": false,
+      "release_approved": false
     }
   }
 }

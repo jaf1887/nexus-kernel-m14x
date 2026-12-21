@@ -15,6 +15,33 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class CurrentBackup(unittest.TestCase):
+    def test_backup_kernel_identity(self):
+        from check_current_backup import check_identity
+        manifest = {"type": "raw", "kernelVersion": "5.15.211 #1 SMP"}
+        check_identity(manifest, "5.15.211", "#1 SMP")
+        for release, version in (("5.15.189", "#1 SMP"), ("5.15.211", "#2 SMP")):
+            with self.assertRaises(ValueError):
+                check_identity(manifest, release, version)
+
+    def test_backup_embedded_config(self):
+        from check_current_backup import check_image
+        import gzip
+        image = bytearray(64)
+        image[56:60] = b"ARMd"
+        image += b"Linux version example build IKCFG_ST" + gzip.compress(b"config") + b"IKCFG_ED"
+        boot = bytearray(4096)
+        boot[:8] = b"ANDROID!"
+        struct.pack_into("<I", boot, 8, len(image))
+        struct.pack_into("<I", boot, 40, 4)
+        data = bytes(boot + image)
+        check_image(data, "example", b"config")
+        for blob, release, config in ((data, "other", b"config"), (data, "example", b"stale"),
+                                      (data[:-1], "example", b"config")):
+            with self.assertRaises(ValueError):
+                check_image(blob, release, config)
+
+
 class OTGReview(unittest.TestCase):
     def test_footer_bounds(self):
         from check_otg20 import has_header
