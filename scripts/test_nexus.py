@@ -501,3 +501,38 @@ class ManagerSigner(unittest.TestCase):
                         evidence.replace("signers: 1", "signers: 2")):
             with self.assertRaises(ValueError):
                 certificate(altered)
+
+
+class Project24Review(unittest.TestCase):
+    def test_release_drift(self):
+        from review_project24 import changes
+        assets = {"kernel.zip": "sha256:a", "manager.apk": "sha256:b"}
+        release = dict(tag="r3", target="abc", assets=assets)
+        self.assertEqual(changes(release, "r3", "abc", assets), [])
+        release.update(target="other", assets={"kernel.zip": None, "extra": None})
+        self.assertEqual(changes(release, "r3", "abc", assets),
+                         ["tag target", "extra", "kernel.zip", "manager.apk"])
+
+    def test_review_records_missing_schedule_and_prerelease(self):
+        from review_project24 import review
+        progress = json.loads((ROOT / "PROGRESS.json").read_bytes())
+        baseline = progress["daily_review"]
+        nexus = progress["github_dzi1"]
+
+        def rows(key, tag, target):
+            assets = [{"name": k, "digest": v} for k, v in baseline[key + "_assets"].items()]
+            item = dict(draft=False, tag_name=tag, assets=assets, prerelease=True, html_url="url")
+            return [[dict(draft=True), item], {"object": {"sha": target}}]
+
+        answers = rows("project24", baseline["project24_tag"], baseline["project24_head"])
+        answers += rows("nexus", nexus["tag"], nexus["target"])
+        answers += [[{"sha": baseline["project24_head"]}], {"workflow_runs": []},
+                    {"workflow_runs": []}]
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        with patch.object(Monitor, "request", side_effect=answers) as fetch:
+            result = review(db, progress)
+        self.assertIn("event=schedule", fetch.call_args.args[0])
+        self.assertEqual(result["legacy_schedule"]["status"], "no runs")
+        self.assertFalse(result["nexus"]["changes"])
+        self.assertEqual(db.execute("SELECT count(*) FROM release_checks").fetchone()[0], 5)

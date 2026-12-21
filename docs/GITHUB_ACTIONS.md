@@ -39,3 +39,20 @@ If integration stops, open the failed Actions run and share the **first failed p
 ### If Actions is not visible
 
 Enable Actions for the repository under its GitHub Settings → Actions permissions. See the GitHub Actions page for the repository. No external token, secret, device connection or local PC is required for *CI validation*.
+
+## Daily Project-24 release review
+
+Run `python -B scripts/review_project24.py` from this checkout. It reads
+GitHub metadata for the latest public m14x BakaSU releases including
+prereleases. It checks tag targets and all advertised SHA-256 digests against
+the reviewed entries in PROGRESS.json. A changed digest requires a new
+artifact review before reusing prior ABI results. This tool does not
+download assets, publish, trigger builds or modify the reviewed entries.
+
+The existing local review can use this check independently of the older
+ReCoreUI watcher. It shares the request budget and retry policy with
+check_runs.py. Each task checkpoints in work-audit/actions.sqlite.
+Exit 2 indicates changed release metadata or upstream source. Exit 3
+indicates missing or unsuccessful workflow evidence, including a pending run.
+A push run cannot stand in for a scheduled run. Check the reported dates
+for stale results. Exit 0 cannot establish device compatibility.

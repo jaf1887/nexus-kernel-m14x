@@ -287,6 +287,26 @@
       "legacy_compares": "r2 vs Run129",
       "current_review": "r3 vs Run132",
       "source_and_archive_unchanged": true
+    },
+    "nexus_assets": {
+      "Nexus-M14x-DZI1-5.15.211-BakaSU-35307-development.zip": "sha256:0a521de9b4e310e9f0129206ffe5c54df7c611c9ed8d1f29d7c85e3893e361e6",
+      "NexusManager-35307-arm64-v8a.apk": "sha256:c21e73b6a367445ae01bba65d69e59a77029a10cf2422a879fcb45445eebc387",
+      "NexusManager-35307-armeabi-v7a.apk": "sha256:42c29b6c4686622e6273ce2f08d2a1a74a6b2bc7f535416084ecced49076031c",
+      "NexusManager-35307-riscv64.apk": "sha256:3529bde947d7c7f62567296d0b76aa27cabbb953a1aaeabfeff24efb6a80fc95",
+      "NexusManager-35307-universal.apk": "sha256:85a10c6fb27466d481ee5d258f6280e8bd00b73a7a20b2158682c2df138d4f3a",
+      "NexusManager-35307-x86_64.apk": "sha256:dc686d0b4a9d59b59ee3e94a478657ca3081a37d53c548257ea452b0fcbf32d8",
+      "SHA256SUMS-release.txt": "sha256:4ef019154d5394da7c15d5ca94d5320794b2d306f23c32fa97657602f2e0b727"
+    },
+    "project24_assets": {
+      "Project24-Kernel-m14x-BakaSU.zip": "sha256:6f0dfd41653e90fd322602dffe799fee4229c7786f7802e044a85b4e5770ba7c",
+      "Project24-Modules-m14x-BakaSU.zip": "sha256:6dd1614369905582a2e1a04d0e982e85364bbfec97c2612dfde8a5aae7fe8988"
+    },
+    "metadata_check": {
+      "tool": "scripts/review_project24.py",
+      "release_digests_matched": 9,
+      "upstream_build": 50606007747,
+      "legacy_schedule_runs_observed": 0,
+      "automatic_build": false
     }
   },
   "comparison_132": {

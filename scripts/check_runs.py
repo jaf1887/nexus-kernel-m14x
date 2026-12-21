@@ -32,7 +32,8 @@ def retry_delay(error, attempt, now):
 
 
 class Monitor:
-    def __init__(self, db):
+    def __init__(self, db, *, api=API):
+        self.api = api
         self.db = db
         with db:
             db.execute("CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY, ready REAL)")
@@ -51,7 +52,7 @@ class Monitor:
             time.sleep(ready - now)
 
     def request(self, path):
-        req = urllib.request.Request(API + path, headers={"Accept": "application/vnd.github+json"})
+        req = urllib.request.Request(self.api + path, headers={"Accept": "application/vnd.github+json"})
         if token := os.environ.get("GH_TOKEN"):
             req.add_unredirected_header("Authorization", "Bearer " + token)
         for attempt in range(5):
