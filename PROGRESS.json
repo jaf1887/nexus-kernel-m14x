@@ -458,7 +458,11 @@
     "sha": "a523804c9959f0157c117456706f2472ef14149d",
     "ci": 50703585314,
     "ci_passed": true,
-    "status": "in_progress",
-    "flash_approved": false
+    "status": "failure",
+    "flash_approved": false,
+    "reason": "Private mirror unavailable on hosted runner before compilation",
+    "fix": "Verified unauthenticated public fetch by immutable SHA and 4607-commit ancestry",
+    "trial_ci": 50703901903,
+    "host_tests": 29
   }
 }

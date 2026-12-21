@@ -9,7 +9,10 @@ git -C kernel-src diff --quiet HEAD
 # The original lightweight tag is no longer advertised upstream. Restore its
 # archived target in this disposable checkout, never on the manager commit.
 rc3=239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb
-git clone --no-tags --filter=blob:none --no-checkout https://github.com/jaf1887/nexus-kernel-manager.git bakasu
+git init -q bakasu
+git -C bakasu remote add origin https://github.com/Baka-SU/BakaSU.git
+git -C bakasu fetch --no-tags --filter=blob:none origin "$manager_pin"
+test "$(git -C bakasu rev-parse FETCH_HEAD)" = "$manager_pin"
 git -C bakasu merge-base --is-ancestor "$rc3" "$manager_pin"
 test "$(git -C bakasu rev-list --count "$manager_pin")" = 4607
 git -C bakasu tag v4.2.0-rc3 "$rc3"
