@@ -136,3 +136,21 @@ matches the ROM payload. Even a zero tail leaves the stock installer blocked.
 The check never pads, trims or writes a partition. It cannot establish which
 device produced the backup. Exit 0 only means all four full hashes match
 the stock DZI1 reference. It never authorizes a flash.
+
+## Nexus single-signer experiment
+
+The manual recore85-lz4-nexus profile retains Build 18 settings. It pins
+the Nexus public signing certificate in the fork and preserves BakaSU
+signature enforcement, with multi-manager support and debug disabled.
+Only the certificate constants differ from the pinned BakaSU source.
+The upstream version formatter records this change with a dirty suffix.
+No private signing material belongs in the repository or workflow.
+
+The unmodified Build 7 comparison is saved as build7-delta.json. The
+separate profile requires all Build 7 kernel exports, trees, dependencies,
+module names and vermagic, with the four precise USB import sets from
+Build 18 for lockscreen restrictions. Other profiles still require the
+original Build 7 contracts. This is a reproducibility check for the rebuilt
+drivers. They are excluded from any kernel-only package. Mixing replacement
+modules with vendor drivers remains unsupported. A passing compile cannot
+establish compatibility with the installed boot chain or Kernel Flasher.

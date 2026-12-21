@@ -6,7 +6,9 @@ import sys
 from dzi1 import check_config
 from nexus_profile import fragment, parse, verify
 
-PROFILES = ("recore85-lz4", "recore85-zstd")
+from nexus_pair import PROFILE as NEXUS
+
+PROFILES = ("recore85-lz4", "recore85-zstd", NEXUS)
 
 
 def options(profile):

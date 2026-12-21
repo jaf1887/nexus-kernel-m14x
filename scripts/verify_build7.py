@@ -111,7 +111,22 @@ def symvers(text):
     return exports, kernel
 
 
-def verify(out, report):
+def check_contracts(reference, current, profile):
+    from nexus_pair import PROFILE as NEXUS
+    if profile != NEXUS:
+        return compare(reference, current)
+    # Compare the reviewed lockscreen-restricted USB module builds separately.
+    # Never package these modules. All built-in CRCs and trees still use Build 7.
+    usb = json.loads((ROOT / "configs/recore18-usb.json").read_bytes())
+    if len(usb) != 4 or not all(k.startswith("drivers/usb/") for k in usb):
+        raise ValueError("unexpected USB reference")
+    modules = reference["modules"].copy()
+    for name, digest in usb.items():
+        modules[name] = modules[name] | {"versions": digest}
+    return compare(reference | {"modules": modules}, current)
+
+
+def verify(out, report, profile=None):
     reference = json.loads(REFERENCE.read_bytes())
     exports, kernel = symvers((out / "Module.symvers").read_text())
     image = (out / "arch/arm64/boot/Image").read_bytes()
@@ -124,9 +139,10 @@ def verify(out, report):
     delta = compare(reference, current)
     report.write_text(json.dumps(delta, indent=2) + "\n")
     print({k: len(v) for k, v in current.items()})
+    delta = check_contracts(reference, current, profile)
     if any(delta.values()):
         raise SystemExit("Build 7 ABI or device-tree drift: " + str({k: v[:5] for k, v in delta.items()}))
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]), Path(sys.argv[2]))
+    verify(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3] if len(sys.argv) == 4 else None)

@@ -1,0 +1,6 @@
+{
+  "drivers/usb/notify/usb_notifier.ko": "bec6a09c977314a766007e5d67149ae2511016d9fb5708ff8765483fef671133",
+  "drivers/usb/notify/usb_notify_layer.ko": "30b0c0eea63bd02caf9370af5f2cda33ca627ad1c24847ba323a8836280c8827",
+  "drivers/usb/typec/manager/usb_typec_manager.ko": "d5a1d874b59d3376a13b84e72e1f4f96a64a69b80eb027191c142af4b7f8f75c",
+  "drivers/usb/typec/sm/sm5714/pdic_sm5714.ko": "354f0c85bce2ebce0581f60714cffa692c58031af9d043b217cdd730c4b3fcd1"
+}

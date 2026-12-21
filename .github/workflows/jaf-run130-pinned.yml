@@ -26,6 +26,7 @@ on:
           - dzi1-35307
           - recore85-lz4
           - recore85-zstd
+          - recore85-lz4-nexus
 
 permissions:
   contents: read
@@ -201,13 +202,13 @@ jobs:
         run: |
           set -euo pipefail
           cmp out/.config work/reports/resolved-nexus.config
-          if grep -qE '^(dzi1-35307|recore85-(lz4|zstd))$' work/reports/optimization-profile.txt; then
+          if grep -qE '^(dzi1-35307|recore85-(lz4|zstd|lz4-nexus))$' work/reports/optimization-profile.txt; then
             python3 -B scripts/dzi1.py out/.config out/arch/arm64/boot/Image work/reports
           fi
           awk '$3 ~ /^(_text|__start___ksymtab|__stop___ksymtab_gpl|__start___kcrctab)$/ {print}' \
             out/System.map > work/reports/export-boundaries.txt
-          python3 -B scripts/verify_build7.py out work/reports/build7-delta.json
-          if grep -qE '^(debug-stack|recore85-(lz4|zstd))$' work/reports/optimization-profile.txt; then
+          python3 -B scripts/verify_build7.py out work/reports/build7-delta.json "$(cat work/reports/optimization-profile.txt)"
+          if grep -qE '^(debug-stack|recore85-(lz4|zstd|lz4-nexus))$' work/reports/optimization-profile.txt; then
             if grep -E 'sec_debug_extra_info.c.*stack frame size' work/reports/build.log; then
               echo "Samsung diagnostics stack warning remains" >&2
               exit 1

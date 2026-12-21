@@ -64,11 +64,16 @@ def audit(archive, legacy):
         raise ValueError("Image and Module.symvers disagree")
     current = inventory(files(archive), exports)
     current["kernel"] = kernel
-    delta = compare(json.loads(REFERENCE.read_bytes()), current)
+    from verify_build7 import check_contracts
+    reference = json.loads(REFERENCE.read_bytes())
+    if not legacy and "build7-delta.json" in archive.namelist():
+        if json.loads(archive.read("build7-delta.json")) != compare(reference, current):
+            raise ValueError("incorrect Build 7 delta report")
+    delta = check_contracts(reference, current, profile)
     print(profile, sha(image), {k: len(v) for k, v in current.items()})
     if any(delta.values()):
         raise ValueError({k: v[:5] for k, v in delta.items()})
-    print("Build 7 contracts match. Hardware unverified. DO NOT FLASH.")
+    print("Profile contracts match. Hardware unverified. DO NOT FLASH.")
 
 
 if __name__ == "__main__":

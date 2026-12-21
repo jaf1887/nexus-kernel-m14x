@@ -45,7 +45,11 @@ build olddefconfig
 python3 -B scripts/dzi1.py out/.config
 case "$profile" in
   dzi1-35307) ;;
-  recore85-lz4|recore85-zstd)
+  recore85-lz4|recore85-zstd|recore85-lz4-nexus)
+    if [[ "$profile" == recore85-lz4-nexus ]]; then
+      python3 -B scripts/nexus_pair.py | tee work/reports/nexus-certificate.txt
+      test "$(git -C bakasu diff --name-only HEAD)" = kernel/manager/manager_sign.h
+    fi
     cp out/.config work/reports/baseline-nexus.config
     git -C kernel-src apply --check "$PWD/patches/scheduler-stable.patch" "$PWD/patches/samsung-debug-stack.patch"
     git -C kernel-src apply "$PWD/patches/scheduler-stable.patch" "$PWD/patches/samsung-debug-stack.patch"

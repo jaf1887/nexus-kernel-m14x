@@ -552,3 +552,35 @@ class Project24Review(unittest.TestCase):
         self.assertEqual(result["legacy_schedule"]["status"], "no runs")
         self.assertFalse(result["nexus"]["changes"])
         self.assertEqual(db.execute("SELECT count(*) FROM release_checks").fetchone()[0], 5)
+
+
+class NexusPair(unittest.TestCase):
+    def test_single_signer_only(self):
+        import nexus_pair as n
+        from recore_profile import options
+        self.assertEqual(options(n.PROFILE), options("recore85-lz4"))
+        cfg = b"# CONFIG_KSU_MULTI_MANAGER_SUPPORT is not set\n"
+        image = n.NEXUS.encode() + b"\0"
+        n.check_pair(cfg, image)
+        for data, payload in [(b"", image), (cfg, b""), (cfg, image + n.UPSTREAM.encode()),
+                              (cfg + b"CONFIG_KSU_DEBUG=y\n", image)]:
+            with self.assertRaises(ValueError):
+                n.check_pair(data, payload)
+        with self.assertRaises(ValueError):
+            n.provision(b"changed")
+
+    def test_usb_reference_is_scoped(self):
+        from nexus_pair import PROFILE
+        from verify_build7 import check_contracts
+        ref = json.loads(REFERENCE.read_bytes())
+        changed = json.loads((ROOT / "configs/recore18-usb.json").read_bytes())
+        mods = ref["modules"].copy()
+        for key, versions in changed.items():
+            mods[key] = mods[key] | {"versions": versions}
+        candidate = ref | {"modules": mods}
+        self.assertEqual(check_contracts(ref, candidate, "recore85-lz4")["modules"], sorted(changed))
+        self.assertFalse(any(check_contracts(ref, candidate, PROFILE).values()))
+        name = next(iter(changed))
+        mods[name]["versions"] = "other"
+        self.assertEqual(check_contracts(ref, candidate, PROFILE)["modules"], [name])
+        self.assertTrue(check_contracts(ref, candidate | {"kernel": {}}, PROFILE)["kernel"])

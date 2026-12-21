@@ -560,5 +560,13 @@
     "host_tests": 35,
     "trusted_installed_backup_verified": false,
     "release_approved": false
+  },
+  "nexus_v2_local": {
+    "variants": 5,
+    "same_signer": true,
+    "application_payloads_unchanged": true,
+    "apk_scheme": "v2",
+    "published": false,
+    "runtime_verified": false
   }
 }

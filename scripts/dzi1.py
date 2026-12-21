@@ -41,6 +41,13 @@ def check_image(data, image, *, profile=PROFILE, baseline=None):
     embedded = image.partition(b"IKCFG_ST")[2].partition(b"IKCFG_ED")[0]
     if not embedded or gzip.decompress(embedded) != data:
         raise ValueError("embedded configuration differs")
+    from nexus_pair import PROFILE as NEXUS, check_pair
+    if profile == NEXUS:
+        check_pair(data, image)
+        label = b"v4.2.0-rc3-dca70aef-dirty@BakaSU"
+        if label + b"\0" not in image:
+            raise ValueError("missing modified Nexus source identity")
+        return label.decode("ascii")
     match = re.search(rb"[^\x00\s]{1,64}-dca70aef@BakaSU\x00", image)
     if not match:
         raise ValueError("missing pinned BakaSU build identity")
