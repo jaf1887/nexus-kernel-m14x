@@ -874,6 +874,29 @@
       ],
       "full_chain_verified": false,
       "flash_approved": false
+    },
+    "development_chain_review": {
+      "signed_and_verified": [
+        "boot",
+        "vendor_boot",
+        "dtbo",
+        "recovery",
+        "vbmeta"
+      ],
+      "payloads_unchanged": true,
+      "original_recovery_matches_twrp_tar": true,
+      "dtbo_source": "ReCore 8.5 ROM",
+      "dtbo_rollback_slot": 7,
+      "recovery_rollback_slot": 6,
+      "avb_flags": 0,
+      "full_avb_check_stops_at": "optics",
+      "rom_child_metadata_missing": [
+        "optics",
+        "prism"
+      ],
+      "full_chain_verified": false,
+      "device_tested": false,
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {
