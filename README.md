@@ -8,7 +8,9 @@
 
 [Experimental optimization matrix and build guide](docs/OPTIMIZATION.md) | [Hardware tests and rollback](docs/HARDWARE-TESTS.md)
 
-**Experimental branch. Do not flash.** The [DZI1 r3 manager certificate check](docs/DZI1.md#manager-pairing-result) failed for all five rebranded APKs. Do not replace a working manager.
+**Experimental branch. Do not flash.** Build 20 has passed an [offline DZI1 reference comparison](docs/otg20.md#private-recore-85-logical-image-repair). Its development images require a different logical partition layout. Device trust, boot and OTG remain unverified.
+
+The [Nexus Manager preview](https://github.com/jaf1887/nexus-kernel-m14x/releases/tag/nexus-manager-35307-v2-preview) matches Build 20's signer in static tests. Keep your installed Manager. The Nexus preview cannot update an upstream-signed installation in place. See [Manager compatibility](docs/KNOWN_ISSUES.md#manager-compatibility).
 
 <p align="center">
 <img alt="Linux 5.15.211" src="https://img.shields.io/badge/Linux-5.15.211-38BDF8">

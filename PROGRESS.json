@@ -1076,6 +1076,15 @@
     "github_asset_hashes_verified": 6,
     "previous_upstream_apks_retired": 2,
     "daily_project24_schedule_verified": true,
-    "public_apk_digests_rechecked": 5
+    "public_apk_digests_rechecked": 5,
+    "read_only_update_review": {
+      "arm64_candidate_matches_build20_policy": true,
+      "installed_upstream_certificate": true,
+      "installed_version_higher": true,
+      "in_place_update_supported": false,
+      "device_modified": false,
+      "runtime_verified": false,
+      "host_tests_passed": 80
+    }
   }
 }

@@ -903,6 +903,29 @@ class ReCoreImageAudit(unittest.TestCase):
                 a.with_booster(drivers, b"fixture")
 
 
+class Manager20Update(unittest.TestCase):
+    def test_update_conflicts(self):
+        from check_manager20 import compare
+        candidate = (35307, b"nexus")
+        self.assertEqual(compare(candidate, candidate), [])
+        self.assertEqual(compare((35306, b"nexus"), candidate), [])
+        self.assertEqual(compare((35347, b"upstream"), candidate),
+                         ["different signing certificates", "version downgrade"])
+        self.assertEqual(compare((35307, b"other"), candidate), ["different signing certificates"])
+
+    def test_strict_package_and_path(self):
+        from check_manager20 import base_path, version
+        line = "package: name='com.resukisu.resukisu' versionCode='35307'"
+        self.assertEqual(version(line), 35307)
+        with self.assertRaises(ValueError):
+            version(line.replace("resukisu", "other"))
+        good = "package:/data/app/~~X-/com.resukisu.resukisu-A==/base.apk"
+        self.assertEqual(base_path(good), good[8:])
+        for bad in ("", good+";id", good+"\n"+good, good.replace("~~X-", "..")):
+            with self.assertRaises(ValueError):
+                base_path(bad)
+
+
 class ManagerSigner(unittest.TestCase):
     def test_scheme_and_trust_are_independent(self):
         import check_manager18 as checker
