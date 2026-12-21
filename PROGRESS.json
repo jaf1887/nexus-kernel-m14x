@@ -846,6 +846,34 @@
       "pre_fix_xhci": true,
       "vbmeta_signature_verified": false,
       "flash_approved": false
+    },
+    "local_development_signing": {
+      "algorithm": "SHA256_RSA4096",
+      "images_verified": [
+        "boot.img",
+        "vendor_boot.img"
+      ],
+      "payloads_unchanged": true,
+      "private_key_protection": "Windows DPAPI CurrentUser",
+      "parent_boot_matches": false,
+      "parent_vendor_boot_descriptor_present": false,
+      "device_trust_verified": false,
+      "flash_approved": false
+    },
+    "development_parent": {
+      "signature_verified": true,
+      "payload_matches": [
+        "boot",
+        "vendor_boot"
+      ],
+      "unrelated_descriptors_preserved": 19,
+      "avb_flags": 0,
+      "chain_key_mismatches": [
+        "dtbo",
+        "recovery"
+      ],
+      "full_chain_verified": false,
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {
