@@ -670,5 +670,18 @@
     "driver_contract_changes": 0,
     "vbmeta_verification": "failed",
     "release_approved": false
+  },
+  "recore85_otg": {
+    "profile": "recore85-lz4-nexus",
+    "patch": "m14x-xhci-otg.patch",
+    "verified": [
+      "applied and reversed against pinned Samsung xhci-exynos.c",
+      "Linux recipe blob checks",
+      "51 host tests",
+      "bash syntax and actionlint"
+    ],
+    "hardware_verified": false,
+    "release_approved": false,
+    "pending": "Compile and verify matching vendor_boot module, resolve packaging blockers and test OTG on device"
   }
 }

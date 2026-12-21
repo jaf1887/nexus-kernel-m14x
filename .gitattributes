@@ -1,3 +1,5 @@
+# Unified diff context prefixes precede tabs and empty lines.
 *.patch text eol=lf
+patches/m14x-xhci-otg.patch whitespace=-space-before-tab,-blank-at-eol,-blank-at-eof
 *.sh text eol=lf
 configs/profiles/*.config text eol=lf

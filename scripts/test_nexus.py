@@ -16,6 +16,28 @@ from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_export
 
 
 class Profiles(unittest.TestCase):
+    def test_otg_uses_normal_enumeration(self):
+        lines = (ROOT / "patches/m14x-xhci-otg.patch").read_text().splitlines()
+        self.assertEqual(lines[:2], ["--- a/drivers/usb/host/xhci-exynos.c",
+                                     "+++ b/drivers/usb/host/xhci-exynos.c"])
+        removed = "\n".join(line[1:] for line in lines[2:] if line.startswith("-"))
+        for hcd in ("main_hcd", "shared_hcd"):
+            self.assertIn(f"hdev = xhci->{hcd}->self.root_hub;", removed)
+        for access in ("usb_get_intfdata(hdev->actconfig->interface[0])",
+                       "hub->ports[0]", "port_dev->quirks |= USB_PORT_QUIRK_FAST_ENUM"):
+            self.assertEqual(removed.count(access), 2)
+        added = [line[1:].strip() for line in lines[2:] if line.startswith("+")]
+        self.assertTrue(all(line.startswith(("/*", "*")) for line in added))
+
+    def test_otg_nexus_only(self):
+        recipe = (ROOT / "scripts/configure-dzi1.sh").read_text()
+        block = recipe.split('if [[ "$profile" == recore85-lz4-nexus ]]; then', 1)[1].split("\n    fi", 1)[0]
+        name = "patches/m14x-xhci-otg.patch"
+        self.assertEqual(recipe.count(name), 2)
+        self.assertEqual(block.count(name), 2)
+        self.assertIn('apply --check "$PWD/' + name + '"', block)
+        self.assertIn('apply "$PWD/' + name + '"', block)
+
     def test_source_isolation(self):
         workflow = (ROOT / ".github/workflows/jaf-run130-pinned.yml").read_text(encoding="utf8")
         self.assertIn("BAKASU_SHA: " + BASE_SHA, workflow)

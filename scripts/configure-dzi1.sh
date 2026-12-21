@@ -47,6 +47,12 @@ case "$profile" in
   dzi1-35307) ;;
   recore85-lz4|recore85-zstd|recore85-lz4-nexus)
     if [[ "$profile" == recore85-lz4-nexus ]]; then
+      # Only this profile targets the ReCore OTG workaround.
+      driver=drivers/usb/host/xhci-exynos.c
+      test "$(git -C kernel-src hash-object --no-filters "$driver")" = 24a9c8cf64d99abdff398fb2ea0f06a564439852
+      git -C kernel-src apply --check "$PWD/patches/m14x-xhci-otg.patch"
+      git -C kernel-src apply "$PWD/patches/m14x-xhci-otg.patch"
+      test "$(git -C kernel-src hash-object --no-filters "$driver")" = 49372d186cbbd145e65bc157ec7cf694e4474ed7
       python3 -B scripts/nexus_pair.py | tee work/reports/nexus-certificate.txt
       test "$(git -C bakasu diff --name-only HEAD)" = kernel/manager/manager_sign.h
     fi

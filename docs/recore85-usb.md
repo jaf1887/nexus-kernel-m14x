@@ -280,3 +280,18 @@ For each of the two inputs, both repackers produced byte-identical outputs.
 The ARM64 stock output failed content verification and the ReCore output
 lost its footer. Switching architectures therefore does not resolve either
 failure. Keep the original private backups and the packaging block.
+
+### OTG reboot mitigation for recore85-lz4-nexus
+
+The [ReCore workaround](https://github.com/Abhinav-Sharmaaaa/ReCoreUI-Revamp/blob/222079cd19ef9878b4bb1dc030852c5fc9c62069/tools/patch_xhci_exynos.py)
+skips both fast-enumeration writes. The Nexus patch removes the corresponding
+source block in xhci_exynos_probe. An unbound hub interface or missing first
+port can no longer cause a dereference there. Both host controllers retain
+normal enumeration, which can add connection latency. Wakeup and PHY handling
+are unchanged. The recipe checks the original and patched Git blob IDs.
+
+The installed driver lives in vendor_boot. A kernel-only ZIP leaves it unchanged.
+Before release, verify the rebuilt module's ABI, dependencies, image integrity
+and rollback path. Test cold boot, repeated OTG attach/detach with a USB drive
+and USB audio, suspend/resume, charging and USB device mode on the M146B.
+Build 19 remains blocked and these hardware tests are pending.

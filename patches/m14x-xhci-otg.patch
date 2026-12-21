@@ -1,0 +1,28 @@
+--- a/drivers/usb/host/xhci-exynos.c
++++ b/drivers/usb/host/xhci-exynos.c
+@@ -614,5 +614,2 @@
+ 	struct usb_hcd *hcd;
+-	struct usb_device *hdev;
+-	struct usb_hub *hub;
+-	struct usb_port *port_dev;
+ 	int ret;
+@@ -840,15 +837,6 @@
+ 
+-	/* Set port_dev quirks for reduce port initialize time */
+-	hdev = xhci->main_hcd->self.root_hub;
+-	hub = usb_get_intfdata(hdev->actconfig->interface[0]);
+-	port_dev = hub->ports[0];
+-	port_dev->quirks |= USB_PORT_QUIRK_FAST_ENUM;
+-
+-	/* Set port_dev quirks for reduce port initialize time */
+-	hdev = xhci->shared_hcd->self.root_hub;
+-	hub = usb_get_intfdata(hdev->actconfig->interface[0]);
+-	if (hub) {
+-		port_dev = hub->ports[0];
+-		port_dev->quirks |= USB_PORT_QUIRK_FAST_ENUM;
+-	}
++	/*
++	 * On m14x the root hub interface or first port may be unavailable
++	 * during OTG probe. Leave both HCDs on normal USB enumeration.
++	 */
+ 

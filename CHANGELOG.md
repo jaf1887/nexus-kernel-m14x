@@ -4,6 +4,8 @@
 
 ### ReCore 8.5 experiments
 
+- Skipped unsafe USB fast enumeration in the Nexus m14x xHCI driver to address OTG reboots. Requires a matching vendor_boot module and device testing. Build 19 remains blocked.
+
 - Isolated Storage and Turbo after Build 17 failed the ABI comparison. ReCore retains the reference timer rate and block writeback settings.
 - Combined the scheduler and Samsung diagnostics patches with the reviewed DZI1 settings in separate LZ4 and Zstandard builds. Both restore the reference AP name, lockscreen USB restrictions and block autoload setting.
 - Verified the archived BakaSU RC3 ancestry for manager run 48304846502. Reject the fallback version in new ReCore images. The independent Nexus Manager signing certificate remains incompatible with r3.
