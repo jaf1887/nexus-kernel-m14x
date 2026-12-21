@@ -269,3 +269,14 @@ Otherwise a boot descriptor can cause verification of a neighboring boot.img
 instead of the candidate. The verification uses the embedded public key.
 It cannot establish device trust, authorize flashing or validate a different
 kernel. Exit 2 means at least one comparison failed.
+
+### Upstream repacker comparison
+
+The Build 19 update-binary, ak3-core.sh and magiskboot files exactly match
+[AnyKernel3 master at 41f04bd](https://github.com/osm0sis/AnyKernel3/tree/41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1).
+The [ARM64 tool at cc7d2ce](https://github.com/osm0sis/AnyKernel3/tree/cc7d2cee9b1b4298f6ab8666eb4486dea342748c)
+was tested under QEMU AArch64 using the same isolated no-change procedure.
+For each of the two inputs, both repackers produced byte-identical outputs.
+The ARM64 stock output failed content verification and the ReCore output
+lost its footer. Switching architectures therefore does not resolve either
+failure. Keep the original private backups and the packaging block.

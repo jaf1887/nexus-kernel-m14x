@@ -645,7 +645,16 @@
       "repacked_recore_verified": false,
       "recore_footer_preserved": false,
       "host_tests": 49,
-      "release_approved": false
+      "release_approved": false,
+      "upstream_control": {
+        "master": "41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1",
+        "master_runtime_matches_build19": true,
+        "arm64_tools": "cc7d2cee9b1b4298f6ab8666eb4486dea342748c",
+        "arm64_magiskboot_sha256": "97e9ec75731103d31c9e1effca7a50c6444309ce8f78c2ec27e9fe721da4bb54",
+        "recore_outputs_identical": true,
+        "stock_outputs_identical": true,
+        "repacked_images_verified": false
+      }
     }
   },
   "recore85_test10_review": {
