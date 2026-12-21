@@ -15,6 +15,45 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class OTGReview(unittest.TestCase):
+    def test_footer_bounds(self):
+        from check_otg20 import has_header
+        data = bytearray(1024)
+        data[-64:-60] = b"AVBf"
+        struct.pack_into(">QQQ", data, 1024 - 52, 128, 256, 256)
+        self.assertFalse(has_header(data))
+        data[256:260] = b"AVB0"
+        self.assertTrue(has_header(data))
+        struct.pack_into(">Q", data, 1024 - 36, 705)
+        self.assertFalse(has_header(data))
+        self.assertFalse(has_header(b""))
+
+    def test_only_host_replaced(self):
+        from check_otg20 import HOST, substitute
+        info = {"name": HOST, "depends": "phy"}
+        original = (info, {"module_layout": 42})
+        drivers = {HOST: original, "phy": object()}
+        exports = {"host": (HOST, 1)}
+        replacement = (info | {"vermagic": "new"}, original[1])
+        result = substitute(drivers, exports, replacement, exports)
+        self.assertIs(result["phy"], drivers["phy"])
+        self.assertIs(result[HOST], replacement)
+        self.assertIs(drivers[HOST], original)
+        for bad in ((info, {}), (info | {"depends": ""}, original[1]),
+                    (info | {"name": "other"}, original[1])):
+            with self.assertRaises(ValueError):
+                substitute(drivers, exports, bad, exports)
+        for bad in ({}, {"host": (HOST, 2)}, {"host": ("other", 1)}):
+            with self.assertRaises(ValueError):
+                substitute(drivers, exports, replacement, bad)
+
+    def test_incomplete_manifest(self):
+        from check_otg20 import check_backup
+        with patch("pathlib.Path.read_bytes", return_value=b'{"hashAlgorithm":"SHA-256","hashes":{}}'):
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                check_backup(ROOT)
+
+
 class Profiles(unittest.TestCase):
     def test_otg_uses_normal_enumeration(self):
         lines = (ROOT / "patches/m14x-xhci-otg.patch").read_text().splitlines()

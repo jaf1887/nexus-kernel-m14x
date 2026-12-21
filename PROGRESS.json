@@ -705,6 +705,19 @@
         "mixed vibrator symbols",
         "device verification"
       ]
+    },
+    "single_driver_review": {
+      "manifest_files_verified": 8,
+      "drivers": 298,
+      "kernel_references": 13638,
+      "driver_references": 1942,
+      "host_exports_checked_from_elf": 2,
+      "mixed_vibrator_conflict_in_single_driver_model": false,
+      "signature_marker": false,
+      "backup_boot_and_vendor_headers_valid": false,
+      "restore_tested": false,
+      "release_approved": false,
+      "host_tests": 54
     }
   }
 }
