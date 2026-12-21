@@ -98,6 +98,15 @@ class SuperReview(unittest.TestCase):
 
 
 class Build20Layout(unittest.TestCase):
+    def test_physical_and_logical_paths(self):
+        from check_build20_layout import block_path
+        for part in ("system", "vendor", "odm", "product", "system_dlkm", "vendor_dlkm"):
+            self.assertEqual(block_path(part), "/dev/block/mapper/" + part)
+        for part in ("vbmeta_system", "super", "vendor_boot"):
+            self.assertEqual(block_path(part), "/dev/block/by-name/" + part)
+        with self.assertRaises(ValueError):
+            block_path("../other")
+
     def test_extra_tree_coverage_comes_from_parent(self):
         from types import SimpleNamespace
         from check_build20_layout import LOGICAL, trees

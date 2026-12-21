@@ -93,7 +93,15 @@ def avb_mounts(text):
     return required
 
 
-def review(folder):
+def block_path(name):
+    if name in LOGICAL + ("vendor_dlkm", "system_dlkm"):
+        return "/dev/block/mapper/" + name
+    if name in PHYSICAL + ("super", "vbmeta_system"):
+        return "/dev/block/by-name/" + name
+    raise ValueError("unrecognized partition")
+
+
+def review(folder, repaired=None):
     adb = shutil.which("adb.exe") or shutil.which("adb")
     if not adb:
         raise ValueError("ADB unavailable")
@@ -112,25 +120,42 @@ def review(folder):
     before = trees(tool, original)
     required = avb_mounts(first_stage_fstab((folder / "vendor_boot.img").read_bytes()))
     print("First-stage logical AVB requests:", sorted(required))
-    after = trees(tool, folder / "vbmeta.img", required.union(LOGICAL))
+    physical = {name: folder for name in PHYSICAL}
+    packed = {}
+    if repaired is None:
+        after = trees(tool, folder / "vbmeta.img", required.union(LOGICAL))
+    else:
+        from check_build20_super import NAMES, layout, verify_parents
+        verify_parents(repaired, folder)
+        with (repaired / "super.img").open("rb") as stream:
+            packed, _ = layout(stream)
+        after = trees(tool, repaired / "vbmeta.img", NAMES)
+        if set(after) != set(packed):
+            raise ValueError("incomplete repaired descriptor set")
+        physical.update({n: repaired for n in ("vbmeta", "vbmeta_system", "super")})
     missing = required - set(after)
     if missing:
         print("No reviewed direct hashtree coverage:", sorted(missing))
     links = {}
-    for name in PHYSICAL + tuple(sorted(after)):
-        base = "mapper" if name in LOGICAL else "by-name"
-        links[name] = read("readlink", "/dev/block/" + base + "/" + name)
+    for name in tuple(physical) + tuple(sorted(after)):
+        links[name] = read("readlink", block_path(name))
     sizes = capacities(read("cat", "/proc/partitions"), links)
     conflicts = sorted(missing)
-    for name in PHYSICAL:
-        size = (folder / (name + ".img")).stat().st_size
+    for name, directory in physical.items():
+        size = (directory / (name + ".img")).stat().st_size
         if size != sizes[name]:
             conflicts.append(name)
         print(name, "file", size, "capacity", sizes[name])
     for name, row in after.items():
-        if name in before and row.encode() != before[name].encode():
+        if repaired is None and name in before and row.encode() != before[name].encode():
             raise ValueError("descriptor changed for " + name)
-        required = extent(row)
+        minimum = extent(row)
+        required = minimum
+        if repaired is not None:
+            required = packed[name][1]
+            if minimum > required or required != (repaired / (name + ".img")).stat().st_size:
+                raise ValueError("invalid packed extent " + name)
+            print(name, "tree and FEC end", minimum, "exceeds live by", max(0, minimum - sizes[name]))
         print(name, "payload", row.image_size, "required", required,
               "capacity", sizes[name], "shortfall", max(0, required - sizes[name]))
         if required > sizes[name]:
@@ -142,4 +167,6 @@ def review(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    raise SystemExit(review(parser.parse_args().folder))
+    parser.add_argument("--repaired", type=Path, help="Compare the private LP repair with live capacities")
+    args = parser.parse_args()
+    raise SystemExit(review(args.folder, args.repaired))

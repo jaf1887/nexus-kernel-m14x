@@ -315,3 +315,18 @@ The two parents are distinct experiments. No Samsung private key was
 used. Neither parent is established as trusted by the device. A successful
 offline reference comparison does not verify live firmware, encryption,
 rollback counters, recovery, boot or USB behavior.
+
+### Comparing the repaired layout with the phone
+
+Run `python3 -B scripts/check_build20_layout.py CSC_REVIEW_DIR --repaired REVIEW_DIR`
+from WSL with one authorized M14 connected. The check reads physical
+capacities by partition name and logical capacities through the device
+mapper. It compares the allocated extents and the actual tree and FEC
+ends separately. Exit 2 means the installed layout is incompatible.
+
+All nine physical sizes matched. The six logical mappings leave no room
+beyond the original filesystem data. The tree and FEC ends alone exceed
+the mappings by 105,570,304 bytes combined. The private layout
+allocates 272,179,200 additional bytes including alignment and headroom.
+Trimming padding cannot make this a kernel-only update. This measurement
+does not read live partition contents or establish device key trust.

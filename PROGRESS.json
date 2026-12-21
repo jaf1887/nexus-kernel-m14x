@@ -1057,6 +1057,23 @@
         "live_firmware_measured": false,
         "device_tested": false,
         "flash_approved": false
+      },
+      "live_capacity_review": {
+        "physical_sizes_matched": 9,
+        "logical_size_conflicts": 6,
+        "tree_and_fec_shortfall_bytes": {
+          "odm": 20480,
+          "product": 13230080,
+          "system": 86020096,
+          "system_dlkm": 12288,
+          "vendor": 6275072,
+          "vendor_dlkm": 12288
+        },
+        "total_tree_and_fec_shortfall_bytes": 105570304,
+        "packed_layout_extra_bytes": 272179200,
+        "host_tests_passed": 81,
+        "kernel_only_install_supported": false,
+        "flash_approved": false
       }
     }
   },
