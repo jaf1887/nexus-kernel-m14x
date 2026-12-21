@@ -1,0 +1,106 @@
+"""Offline diagnostic only. Build 18 failed the full module compatibility gate."""
+import argparse
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+from zipfile import ZipFile
+
+from audit_dzi1_stock import compare, pinned
+from check_dzi1_firmware import PORT
+from dzi1 import check_image
+from recore85_trial import kernel, trial, verify_origin
+from verify_artifact import checksums
+from reference_build7 import files
+from verify_build7 import (REFERENCE, compare as compare_build, image_exports,
+                           inventory, linked, module, sha, symvers)
+
+DIGEST = "f1d4701d166ef9fb67d3276e7872709f1bd33b3c20b284346e6872a1b7777cf3"
+REVISION = "e44f0838e09f70077697e3196676f8f3193bc19b"
+
+
+def drivers_from_vendor(blob):
+    if sha(blob) != PORT["vendor_boot.img"]:
+        raise ValueError("wrong vendor image")
+    size = struct.unpack_from("<I", blob, 24)[0]
+    data = subprocess.check_output(["lz4", "-dc"], input=blob[4096:4096+size])
+    drivers, exports = {}, {}
+    # Locate newc headers across concatenated archives in this exact ramdisk.
+    for match in re.finditer(rb"070701[0-9A-Fa-f]{104}", data):
+        p = match.start()
+        length = int(data[p+54:p+62], 16)
+        n = int(data[p+94:p+102], 16)
+        if not data[p+110:p+109+n].endswith(b".ko"):
+            continue
+        start = (p+110+n+3) & ~3
+        elf = data[start:start+length]
+        info, refs = module(elf)
+        name = info["name"]
+        if name in drivers:
+            raise ValueError("duplicate vendor module")
+        drivers[name] = (info, refs)
+        if b"__ksymtab_strings" not in elf:
+            continue
+        # kmod inspection only. Never insert a driver or extract to disk.
+        with os.fdopen(os.memfd_create("driver"), "wb") as f:
+            f.write(elf)
+            f.flush()
+            f.seek(0)
+            lines = subprocess.check_output(
+                ["modprobe", "--show-exports", f"/proc/self/fd/{f.fileno()}"],
+                pass_fds=(f.fileno(),), text=True)
+        for row in lines.splitlines():
+            crc, symbol = row.split()
+            if symbol in exports:
+                raise ValueError("duplicate vendor export")
+            exports[symbol] = (name, int(crc, 16))
+    if len(drivers) != 297:
+        raise ValueError("incomplete vendor modules")
+    return drivers, exports
+
+
+def check_delta(current, reported):
+    delta = compare_build(json.loads(REFERENCE.read_bytes()), current)
+    if delta != reported or delta["kernel"] or delta["trees"]:
+        raise ValueError("incorrect report or kernel/tree drift")
+    if delta["modules"]:
+        print("Rejected modules", delta["modules"])
+
+
+def inspect(root, artifact):
+    boot = pinned(root / "boot.img", PORT["boot.img"])
+    pinned(root / "dtbo.img", PORT["dtbo.img"])
+    original = image_exports(kernel(boot), 0x2129038, 0x21400f0)
+    with ZipFile(BytesIO(pinned(artifact, DIGEST))) as z:
+        checksums(z, False)
+        verify_origin(z, REVISION, "recore85-lz4")
+        image = z.read("Image")
+        print(check_image(z.read("kernel.config"), image, profile="recore85-lz4",
+                          baseline=z.read("baseline-nexus.config")))
+        candidate = linked(image, z.read("export-boundaries.txt").decode())
+        all_symbols, builtins = symvers(z.read("Module.symvers").decode())
+        if candidate != builtins:
+            raise ValueError("linked exports differ")
+        current = inventory(files(z), all_symbols)
+        current["kernel"] = candidate
+        check_delta(current, json.loads(z.read("build7-delta.json")))
+        magic = {info["vermagic"] for info in current["modules"].values()}
+    drivers, exports = drivers_from_vendor(pinned(root / "vendor_boot.img", PORT["vendor_boot.img"]))
+    if len(magic) != 1:
+        raise ValueError("inconsistent module versions")
+    print("Original driver imports", compare(drivers, exports, original, candidate, magic.pop()))
+    print("Mixed module mismatches", sorted({key for _, refs in drivers.values()
+          for key, crc in refs.items() if all_symbols.get(key) != crc}))
+    print("In-memory trial bytes", len(trial(boot, image)))
+    print("Build 18 module gate failed. Do not mix modules or flash.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("reference", type=Path)
+    parser.add_argument("artifact", type=Path)
+    args = parser.parse_args()
+    inspect(args.reference, args.artifact)

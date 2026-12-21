@@ -53,3 +53,30 @@ The trial checks the archive and Build 7 contracts before reconstructing the
 boot v4 layout under `work-audit/recore85-check`. Each candidate has a
 digest-specific name. Keep the result private. This does not check AVB,
 the installed partitions or runtime compatibility. Do not flash it.
+
+## Build 18 diagnostic
+
+[Build 18](https://github.com/jaf1887/nexus-kernel-m14x/actions/runs/50707896509)
+compiled with BakaSU v4.2.0-rc3-dca70aef. The strict module check failed.
+All 7,946 built-in exports and 169 device trees matched Build 7. Compared
+with Build 15, usb_notify_layer gains device_attach and schedule. usb_notifier
+and pdic_sm5714 drop is_blocked while usb_typec_manager gains it. Shared
+import CRCs did not change in those four modules. Keep the lockscreen
+restriction enabled. Do not ship the rebuilt drivers.
+
+Run the following diagnostic under Linux with Python 3.10+, lz4 and kmod.
+It only accepts the pinned failed artifact and ReCore reference images.
+It does not write an image, load modules or authorize a release.
+
+```sh
+python3 -B scripts/audit_recore18.py "$REFERENCE" "$BUILD18_ZIP"
+```
+
+The 297 original vendor_boot drivers resolve 13,592 kernel imports and
+1,938 inter-driver imports against the candidate Image and original providers.
+Mixing in rebuilt providers breaks sec_vibrator_register and
+sec_vibrator_unregister for dc_vibrator. The in-memory boot layout occupies
+38,592,512 bytes. This test excludes separately supplied vendor_dlkm modules
+and cannot establish installed partition identity, AVB acceptance, encryption,
+manager authentication, runtime behavior or performance. Keep the original
+firmware intact. No rollback is required for these host-only checks.

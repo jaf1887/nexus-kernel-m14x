@@ -416,3 +416,21 @@ class CombinedReCore(unittest.TestCase):
                                (revision, "recore85-zstd"), (revision, "dzi1-35307")]:
                 with self.assertRaises(ValueError):
                     verify_origin(z, sha1, name)
+
+
+class ReCoreImageAudit(unittest.TestCase):
+    def test_reject_wrong_vendor_before_unpack(self):
+        from audit_recore18 import drivers_from_vendor
+        with self.assertRaisesRegex(ValueError, "vendor image"):
+            drivers_from_vendor(b"other")
+
+    def test_diagnostic_rejects_unreported_changes_and_kernel_drift(self):
+        from audit_recore18 import check_delta
+        reference = json.loads(REFERENCE.read_bytes())
+        for group in ("kernel", "trees", "modules"):
+            altered = reference | {group: {}}
+            with self.assertRaises(ValueError):
+                check_delta(altered, {k: [] for k in reference})
+            if group != "modules":
+                with self.assertRaises(ValueError):
+                    check_delta(altered, compare(reference, altered))

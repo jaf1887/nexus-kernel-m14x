@@ -481,5 +481,26 @@
     "identity": "v4.2.0-rc3-dca70aef@BakaSU",
     "stage": "ABI",
     "stack_warnings": 0
+  },
+  "recore85_run_50707896509": {
+    "run": 50707896509,
+    "sha": "e44f0838e09f70077697e3196676f8f3193bc19b",
+    "status": "failure",
+    "flash_approved": false,
+    "profile": "recore85-lz4",
+    "ci": 50707886492,
+    "kernel_deltas": 0,
+    "module_deltas": 4,
+    "tree_deltas": 0,
+    "identity": "v4.2.0-rc3-dca70aef@BakaSU",
+    "stage": "USB module contracts",
+    "artifact_sha256": "f1d4701d166ef9fb67d3276e7872709f1bd33b3c20b284346e6872a1b7777cf3",
+    "reference_driver_count": 297,
+    "kernel_imports": 13592,
+    "driver_imports": 1938,
+    "layout_trial_bytes": 38592512,
+    "mixed_module_mismatches": 2,
+    "physical_boot": false,
+    "release_changed": false
   }
 }
