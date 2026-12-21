@@ -15,6 +15,44 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class SigningInputs(unittest.TestCase):
+    def test_kernel_delta(self):
+        from assemble_otg20 import PAGE, verify_delta
+        header = bytearray(PAGE)
+        struct.pack_into("<I", header, 8, 3)
+        old = bytes(header) + b"old" + bytes(PAGE - 3)
+        struct.pack_into("<I", header, 8, 4)
+        new = bytes(header) + b"test" + bytes(PAGE - 4)
+        verify_delta("boot.img", old, new, b"test")
+        for bad in (old, new[:-1], new[:-1] + b"x", b"x" + new[1:]):
+            with self.assertRaises(ValueError):
+                verify_delta("boot.img", old, bad, b"test")
+
+    def test_vendor_fragment_growth(self):
+        from assemble_otg20 import PAGE, verify_delta
+
+        def sample(fragment):
+            header = bytearray(PAGE)
+            body = b"platform" + fragment
+            struct.pack_into("<I", header, 24, len(body))
+            struct.pack_into("<I", header, 2100, 3)
+            struct.pack_into("<III", header, 2112, 216, 2, 108)
+            table = bytearray(PAGE)
+            struct.pack_into("<III", table, 108, len(fragment), 8, 3)
+            return (bytes(header) + body + bytes(-len(body) % PAGE)
+                    + b"dtb" + bytes(PAGE - 3) + table + b"config")
+
+        old = sample(b"old")
+        fragment = b"x" * PAGE
+        new = sample(fragment)
+        verify_delta("vendor_boot.img", old, new, fragment)
+        for offset in (24, PAGE, PAGE + 8, PAGE * 3, PAGE * 4 + 108, len(new) - 1):
+            bad = bytearray(new)
+            bad[offset] ^= 1
+            with self.assertRaises(ValueError):
+                verify_delta("vendor_boot.img", old, bad, fragment)
+
+
 class OTGFragment(unittest.TestCase):
     @staticmethod
     def record(name, data=b""):

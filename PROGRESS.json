@@ -768,6 +768,25 @@
       "original_bytes": 14956785,
       "compression": "legacy LZ4 HC",
       "signing_and_device_test_pending": true
+    },
+    "aosp_payload_review": {
+      "tool_revision": "android-15.0.0_r1",
+      "control_payloads_exact": [
+        "boot",
+        "vendor_boot"
+      ],
+      "unpacked_changes": [
+        "kernel",
+        "vendor_ramdisk01"
+      ],
+      "boot_bytes": 38592512,
+      "vendor_boot_bytes": 15941632,
+      "avb_hash_footer_max_bytes": [
+        67039232,
+        33484800
+      ],
+      "signed": false,
+      "installation_approved": false
     }
   },
   "nexus_manager_35307_v2": {

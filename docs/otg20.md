@@ -95,3 +95,32 @@ the target. This test provides no signing, install or rollback assurance.
 The local DZI1 stock reference passed individual embedded checks for boot,
 vendor_boot, init_boot, dtbo and recovery. Full verification stopped at
 the prism hashtree. Do not mix those files with the ReCore installation.
+
+## Build 20 signing inputs
+
+Use the [Android 15 r1 boot tools](https://android.googlesource.com/platform/system/tools/mkbootimg/+/refs/tags/android-15.0.0_r1/).
+Place mkbootimg.py, unpack_bootimg.py and gki/generate_gki_certificate.py
+under work-audit/boot-tools with their relative paths intact. The script
+checks the three file hashes. After staging the private fragment and verifying
+the current backup, run `python3 -B scripts/assemble_otg20.py` under WSL
+from the D-drive checkout. Do not share the output or put it in a flash ZIP.
+
+The AOSP tools reproduced both logical v4 payloads byte for byte before
+any replacement. They do not reproduce or authenticate partition tails.
+An independent comparison checked every output byte against the expected
+component changes, alignment and size fields. A second unpack found changes
+only in kernel and vendor_ramdisk01. The DTB, first ramdisk and bootconfig
+stayed unchanged. This result applies to AOSP assembly only. The prior
+AnyKernel3 round-trip failures still apply.
+
+| Private input | Payload bytes | Maximum with standard AVB hash footer |
+| --- | ---: | ---: |
+| boot | 38,592,512 | 67,039,232 |
+| vendor_boot | 15,941,632 | 33,484,800 |
+
+The maximums use avbtool's size calculator. They do not establish the
+device's trust policy. The inputs have no new signatures. Only a signing
+authority trusted by the target can provide a matching signed image set.
+Before release, verify its complete descriptor chain, rollback compatibility
+and trust anchor, and test recovery, boot, USB host mode and manager
+authentication on the target. Never append the old partition tails.
