@@ -422,5 +422,21 @@
     "image_matches_build15": true,
     "ramdisk_bytes": 0,
     "physical_boot": false
+  },
+  "recore85_reference_review": {
+    "reference_kernel": "5.15.189-android13-8",
+    "reference_config_match": true,
+    "build15_differences": 41,
+    "driver_options_reviewed": [
+      "SCSC_AP_INTERFACE_NAME",
+      "DISABLE_LOCKSCREEN_USB_RESTRICTION"
+    ],
+    "installed_binary_identity_verified": false
+  },
+  "recore85_usb_comparison": {
+    "script": "scripts/check_recore85.py",
+    "host_tests_passed": 25,
+    "stock_installer_unchanged": true,
+    "flash_approved": false
   }
 }

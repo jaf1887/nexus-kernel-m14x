@@ -308,3 +308,44 @@ class RecoreBoot(unittest.TestCase):
         self.boot[-1] = 1
         with self.assertRaises(ValueError):
             kernel(self.boot)
+
+
+class ReCoreUSB(unittest.TestCase):
+    def setUp(self):
+        import gzip
+        from check_recore85 import RELEASE, TARGET
+        self.cfg = b'CONFIG_SCSC_AP_INTERFACE_NAME="swlan0"\n'
+        self.data = {("getprop", k): v.encode() for k, v in TARGET.items()}
+        self.data.update({
+            ("uname", "-r"): RELEASE.encode(),
+            ("cat", "/proc/config.gz"): gzip.compress(self.cfg),
+            ("cat", "/proc/modules"): b"driver 12 0 - Live 0x0\n",
+            ("getenforce",): b"Enforcing",
+            ("getprop", "ro.crypto.state"): b"unsupported",
+            ("getprop", "ro.boot.flash.locked"): b"",
+        })
+
+    def report(self):
+        from check_recore85 import compare
+        return compare(self.cfg, self.cfg.replace(b"swlan0", b"wlan1"),
+                       {"driver"}, lambda *args: self.data[args])
+
+    def test_report_never_authorizes(self):
+        result = self.report()
+        self.assertEqual(result["review_differences"], ["SCSC_AP_INTERFACE_NAME"])
+        for key in ("encryption_reported", "unlock_reported", "flash_approved",
+                    "installed_partitions_verified", "module_binaries_verified"):
+            self.assertFalse(result[key])
+        self.assertNotIn("swlan0", json.dumps(result))
+        self.assertNotIn("driver", json.dumps(result))
+
+    def test_usb_rejects_drift(self):
+        import gzip
+        for key, value in [(("getprop", "ro.bootloader"), b""),
+                           (("uname", "-r"), b"other"),
+                           (("cat", "/proc/config.gz"), gzip.compress(b"other")),
+                           (("cat", "/proc/modules"), b"other 12 0 - Live 0x0"),
+                           (("cat", "/proc/modules"), b"driver 12 0 - Loading 0x0")]:
+            with self.subTest(key=key), patch.dict(self.data, {key: value}):
+                with self.assertRaises(ValueError):
+                    self.report()
