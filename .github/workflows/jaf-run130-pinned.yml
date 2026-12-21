@@ -77,6 +77,21 @@ jobs:
             bash scripts/verify-source.sh kernel-src
           [[ -f kernel-src/arch/arm64/configs/m14x_defconfig ]]
 
+      - name: Pin Nexus build metadata to the kernel source revision
+        if: inputs.optimization_profile == 'recore85-lz4-nexus'
+        shell: bash
+        run: |
+          set -euo pipefail
+          epoch=$(git -C kernel-src show -s --format=%ct "$SOURCE_SHA")
+          [[ "$epoch" =~ ^[0-9]+$ ]]
+          {
+            echo "SOURCE_DATE_EPOCH=$epoch"
+            echo "KBUILD_BUILD_TIMESTAMP=$(LC_ALL=C date -u -d "@$epoch" '+%a %b %e %T UTC %Y')"
+            echo 'KBUILD_BUILD_USER=nexus'
+            echo 'KBUILD_BUILD_HOST=m14x'
+            echo 'KBUILD_BUILD_VERSION=1'
+          } >> "$GITHUB_ENV"
+
       - name: Configure original DZI1 r2 settings with BakaSU manager-run source
         if: inputs.optimization_profile == 'dzi1-35307' || startsWith(inputs.optimization_profile, 'recore85-')
         env:
@@ -229,11 +244,19 @@ jobs:
             cp out/arch/arm64/boot/Image staged/Image
           fi
           if [[ -f out/.config ]]; then cp out/.config staged/kernel.config; fi
+          pack_outputs() {
+            if [[ -n "${SOURCE_DATE_EPOCH:-}" ]]; then
+              LC_ALL=C sort -z | tar --null --no-recursion --mtime="@$SOURCE_DATE_EPOCH" \
+                --owner=0 --group=0 --numeric-owner -cf - -T - | gzip -n > "$1"
+            else
+              tar --null -czf "$1" -T -
+            fi
+          }
           if find out -type f -name '*.ko' -print -quit 2>/dev/null | grep -q .; then
-            find out -type f -name '*.ko' -print0 | tar --null -czf staged/modules-not-flashable.tar.gz -T -
+            find out -type f -name '*.ko' -print0 | pack_outputs staged/modules-not-flashable.tar.gz
           fi
           if find out -type f \( -name '*.dtb' -o -name '*.dtbo' \) -print -quit 2>/dev/null | grep -q .; then
-            find out -type f \( -name '*.dtb' -o -name '*.dtbo' \) -print0 | tar --null -czf staged/device-trees-not-flashable.tar.gz -T -
+            find out -type f \( -name '*.dtb' -o -name '*.dtbo' \) -print0 | pack_outputs staged/device-trees-not-flashable.tar.gz
           fi
           if [[ -s out/Module.symvers ]]; then cp out/Module.symvers staged/Module.symvers; fi
           echo 'DO NOT FLASH: experimental optimization; hardware and vendor ABI unverified.' > staged/READ_ME_FIRST.txt

@@ -16,6 +16,19 @@ from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_export
 
 
 class NexusRebuild(unittest.TestCase):
+    def test_independent_reproduction(self):
+        from check_reproduction import compare
+        a = {"run": 1, "artifact_sha256": "first", "sha": "revision"}
+        b = dict(a, run=2, artifact_sha256="second")
+        payload = {"Image": "kernel", "modules and trees": {"driver": "digest"}}
+        compare(a, b, payload, payload)
+        for record in (dict(b, run=1), dict(b, artifact_sha256="first"), dict(b, sha="other")):
+            with self.assertRaises(ValueError):
+                compare(a, record, payload, payload)
+        for field in payload:
+            with self.assertRaisesRegex(ValueError, field):
+                compare(a, b, payload, payload | {field: "different"})
+
     def test_reuse_only_unchanged_host_driver_and_trees(self):
         from check_nexus_rebuild import HOST, compare
         old = {HOST: "reviewed", "other.ko": "previous", "m14.dtb": "tree"}
@@ -932,6 +945,14 @@ class ReCoreImageAudit(unittest.TestCase):
 
 
 class Manager20Update(unittest.TestCase):
+    def test_arm64_manager(self):
+        from check_manager20 import require_arm64
+        abi = "native-code: 'arm64-v8a'"
+        require_arm64(abi)
+        for bad in ("", abi + " 'x86'", "native-code: 'x86'", abi + "\n" + abi):
+            with self.assertRaises(ValueError):
+                require_arm64(bad)
+
     def test_update_conflicts(self):
         from check_manager20 import compare
         candidate = (35307, b"nexus")

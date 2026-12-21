@@ -1205,6 +1205,28 @@
       "Manager migration and runtime authentication pending",
       "No physical installation, boot, OTG or stability evidence"
     ],
-    "alpha_qualified": false
+    "alpha_qualified": false,
+    "reproduction_review": {
+      "builds": [
+        20,
+        21
+      ],
+      "matching_raw_images": false,
+      "module_public_keys_match": false,
+      "banner_matches": false,
+      "export_table_shift_bytes": -768,
+      "kbuild_metadata_pinned_for_next_run": true,
+      "archive_order_test_passed": true,
+      "persistent_module_signer_verified": false,
+      "host_tests_passed": 88,
+      "build21_arm64_static_signer_match": true,
+      "installed_manager_update_safe": false,
+      "read_only_backup_manifest_matches": 8,
+      "selinux_report": "Enforcing",
+      "crypto_state_report": "unsupported",
+      "encryption_verified": false,
+      "device_modified": false,
+      "release_approved": false
+    }
   }
 }
