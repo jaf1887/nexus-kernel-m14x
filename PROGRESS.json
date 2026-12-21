@@ -934,6 +934,45 @@
       "device_trust_verified": false,
       "device_tested": false,
       "flash_approved": false
+    },
+    "build20_read_only_hardware_review": {
+      "target_matches": true,
+      "staged_partition_capacities_matched": 7,
+      "logical_capacities_match_rom": 6,
+      "live_avb_size_conflicts": [
+        "system",
+        "product",
+        "odm",
+        "vendor"
+      ],
+      "vendor_dtb_matches_backup": true,
+      "usb_controller_address_matches": true,
+      "usb_dual_role_reported": true,
+      "observed_role": "device",
+      "vendor_module_names_loaded": 297,
+      "loaded_module_count": 298,
+      "input_booster_file_matches": null,
+      "staged_xhci_signature_marker": false,
+      "module_sig_protect": true,
+      "module_sig_force": false,
+      "driver_load_verified": false,
+      "selinux_enforcing": true,
+      "android_fbe_mode": "none",
+      "android_crypto_state": "unsupported",
+      "device_boot_tested": false,
+      "otg_tested": false,
+      "flash_approved": false,
+      "inherited_descriptors_byte_identical": 4,
+      "extent_shortfall_bytes": {
+        "odm": 3686400,
+        "product": 396959744,
+        "system": 793223168,
+        "vendor": 1053593600
+      },
+      "pinned_source_gki_protected_names": 0,
+      "pinned_source_gki_export_names": 0,
+      "runtime_signing_policy_verified": false,
+      "host_tests_passed": 73
     }
   },
   "nexus_manager_35307_v2": {

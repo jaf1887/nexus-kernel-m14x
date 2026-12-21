@@ -15,6 +15,30 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class Build20Layout(unittest.TestCase):
+    def test_map_by_name_and_convert_kib(self):
+        from check_build20_layout import capacities
+        self.assertEqual(capacities("254 5 386112 dm-5", {"vendor": "/dev/block/dm-5"}),
+                         {"vendor": 395378688})
+
+    def test_reject_incomplete_or_ambiguous_mapping(self):
+        from check_build20_layout import capacities
+        for table, links in (("", {"vendor": "dm-5"}),
+                             ("254 5 10 dm-5", {"odm": "dm-5", "vendor": "dm-5"}),
+                             ("254 5 10 dm-5\n254 5 11 dm-5", {"vendor": "dm-5"})):
+            with self.assertRaises(ValueError):
+                capacities(table, links)
+
+    def test_layout_includes_tree_and_optional_fec(self):
+        from types import SimpleNamespace
+        from check_build20_layout import extent
+        row = SimpleNamespace(image_size=4096, tree_offset=4096, tree_size=4096,
+                              fec_offset=12288, fec_size=4096)
+        self.assertEqual(extent(row), 16384)
+        row.fec_size = 0
+        self.assertEqual(extent(row), 8192)
+
+
 class DevelopmentChain(unittest.TestCase):
     class AvbChainPartitionDescriptor:
         def __init__(self, name, slot):

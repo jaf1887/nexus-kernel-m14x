@@ -231,10 +231,34 @@ with the inherited descriptors.
 
 | Partition | Descriptor bytes | Logical capacity in bytes |
 | --- | ---: | ---: |
-| system | 6125916160 | 5429739520 |
+| system | 6125912064 | 5429739520 |
 | product | 1211949056 | 834199552 |
 | odm | 4194304 | 585728 |
 | vendor | 1426362368 | 395378688 |
 
 Keep the firmware unchanged. A consistent signed ROM set, device key trust,
 hardware boot, recovery and USB host tests remain outstanding.
+
+## Build 20 read-only hardware check
+
+With a single authorized M14 connected over USB, run
+`python3 -B scripts/check_build20_layout.py OUTPUT` under WSL after the
+CSC review. OUTPUT contains the seven development images. The check
+uses the Windows ADB client when available. Exit 2 means a size conflict.
+An exit of 0 establishes size compatibility only.
+
+All seven physical file sizes matched. The four logical descriptors
+above are byte-identical to the inherited ROM entries. Counting tree and
+FEC extents, system exceeds the live mapping by 793,223,168 bytes,
+product by 396,959,744, odm by 3,686,400 and vendor by 1,053,593,600.
+The payloads alone also exceed capacity. A kernel rebuild cannot correct
+these entries. Obtain matching signed ROM metadata before further testing.
+
+The [pinned kernel source](https://github.com/devhunter1/android_kernel_samsung_s5e8535/tree/906601a25962356b037817ed5deaa483b44b9233/android)
+has header-only abi_gki_modules_protected and abi_gki_modules_exports
+lists. The generator skips the first line of each. Neither source list
+names a restricted symbol. Build 20 enables MODULE_SIG_PROTECT with
+MODULE_SIG_FORCE unset. Runtime enforcement and acceptance of the
+unsigned xHCI driver remain unverified. The controller address matched
+the backup device tree. The observed USB role was device, so the host
+path and OTG reboot fix have not been tested.
