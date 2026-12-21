@@ -572,11 +572,41 @@
   "recore85_run_50780307431": {
     "run": 50780307431,
     "sha": "29c04c378d396d12c886a472a0770548e528da85",
-    "status": "in_progress",
+    "status": "success",
     "flash_approved": false,
     "profile": "recore85-lz4-nexus",
     "ci": 50780288179,
     "ci_passed": true,
-    "host_tests": 40
+    "host_tests": 44,
+    "configuration": "passed",
+    "targeted_object": "passed",
+    "apk_controls": 5,
+    "artifact_sha256": "8ba7c646f325f36dbb94540c7c63b340c481f45076226e5e1cb54d04ec43ee9c",
+    "image_sha256": "a707aa1e77f5265cd5055b5e00dfd1d1d1ea380d9cc0b1258b2d31466eef252f",
+    "stack_warnings": 0,
+    "offline_recheck": "passed",
+    "driver_audit": "passed",
+    "reference_drivers": 298,
+    "kernel_imports": 13638,
+    "driver_imports": 1942,
+    "usb_reference_differences": 4,
+    "modules_shipped": 0,
+    "physical_boot": false,
+    "ak3_sha256": "9f1e3997dd5a3fde6d6cb79e3c1ac98ad8456bdb3b02d178dc16b65ca4eec343",
+    "package": "Nexus-m14x-ReCore85-DZI1-BakaSU-35307-KernelFlasher-EXPERIMENTAL.zip",
+    "installed_partitions_verified": false,
+    "simulated_rejections": 27,
+    "simulated_success": true,
+    "simulated_write_failure": true,
+    "release_files": {
+      "Nexus-m14x-ReCore85-DZI1-BakaSU-35307-KernelFlasher-EXPERIMENTAL.zip": "9f1e3997dd5a3fde6d6cb79e3c1ac98ad8456bdb3b02d178dc16b65ca4eec343",
+      "README.md": "0d4c6c047529234646a84ef7fdcbb7c8d884fc1a314650bd38ea795654c61e6f",
+      "NexusManager-35307-Build19-arm64-v8a.apk": "45d37a7702288639df93f8023fa4011c3ea040c1ddf801aed64b19dfe2aadd21",
+      "NexusManager-35307-Build19-armeabi-v7a.apk": "8b976f658d25faeeb6ca6c91eaa53310b78a895c628e589ebdf347b361dcc910",
+      "NexusManager-35307-Build19-riscv64.apk": "d79368c0de0a76cb95cab5b7be62c565005bb681bd7c0741464cfb6f9759e13e",
+      "NexusManager-35307-Build19-universal.apk": "e5a5da76d10d818217023afc99afcd95432a928d34349be927318473d8492809",
+      "NexusManager-35307-Build19-x86_64.apk": "9bec92948c5bc60811347f4e20fa673dcc18a583f3fbac121d3772cf1b4a9c8f"
+    },
+    "manifest": "4c3b11b2a422f59651a697908f9cc77ba532075bff62d8543637380edf0af486"
   }
 }
