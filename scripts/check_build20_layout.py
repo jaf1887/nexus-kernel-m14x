@@ -3,6 +3,10 @@ import argparse
 from pathlib import Path
 import shutil
 import subprocess
+import struct
+
+from assemble_otg20 import align
+from verify_otg20_signing import INPUTS
 
 from check_build20_chain import WORK, load_tool, parse, sha
 from check_build20_parent import ORIGINAL
@@ -37,17 +41,56 @@ def extent(row):
                row.fec_offset + row.fec_size if row.fec_size else 0)
 
 
-def trees(tool, path):
+def trees(tool, path, names=LOGICAL):
     result = {}
     for row in parse(tool, path)[2]:
         name = getattr(row, "partition_name", None)
-        if name in LOGICAL:
+        if name in names:
             if name in result or not isinstance(row, tool.AvbHashtreeDescriptor):
                 raise ValueError("unexpected descriptor for " + name)
             result[name] = row
-    if set(result) != set(LOGICAL):
+    if not set(LOGICAL) <= result.keys():
         raise ValueError("missing logical partition descriptors")
     return result
+
+
+def first_stage_fstab(image):
+    length, digest = INPUTS["vendor_boot"]
+    if sha(image[:length]) != digest:
+        raise ValueError("unreviewed vendor boot payload")
+    table = (4096 + align(struct.unpack_from("<I", image, 24)[0])
+             + align(struct.unpack_from("<I", image, 2100)[0]))
+    size, offset, kind = struct.unpack_from("<III", image, table)
+    if offset or kind != 1:
+        raise ValueError("unexpected platform ramdisk")
+    data = subprocess.check_output(["lz4", "-dc"], input=image[4096:4096+size], timeout=30)
+    pos = 0
+    while data[pos:pos+6] == b"070701":
+        n = int(data[pos+94:pos+102], 16)
+        name = data[pos+110:pos+109+n]
+        start = (pos+110+n+3) & ~3
+        size = int(data[pos+54:pos+62], 16)
+        if name == b"first_stage_ramdisk/fstab.s5e8535":
+            return data[start:start+size].decode()
+        pos = (start+size+3) & ~3
+    raise ValueError("missing platform fstab")
+
+
+def avb_mounts(text):
+    required = set()
+    for line in text.splitlines():
+        fields = line.partition("#")[0].split()
+        if not fields:
+            continue
+        if len(fields) != 5:
+            raise ValueError("malformed fstab row")
+        flags = set(fields[4].split(","))
+        if {"logical", "first_stage_mount"} <= flags and any(
+                f == "avb" or f.startswith("avb=") for f in flags):
+            required.add(fields[0])
+    if not required:
+        raise ValueError("no first-stage logical AVB mounts")
+    return required
 
 
 def review(folder):
@@ -67,20 +110,25 @@ def review(folder):
     if sha(original.read_bytes()) != ORIGINAL:
         raise ValueError("unrecognized ROM parent")
     before = trees(tool, original)
-    after = trees(tool, folder / "vbmeta.img")
+    required = avb_mounts(first_stage_fstab((folder / "vendor_boot.img").read_bytes()))
+    print("First-stage logical AVB requests:", sorted(required))
+    after = trees(tool, folder / "vbmeta.img", required.union(LOGICAL))
+    missing = required - set(after)
+    if missing:
+        print("No reviewed direct hashtree coverage:", sorted(missing))
     links = {}
-    for name in PHYSICAL + LOGICAL:
+    for name in PHYSICAL + tuple(sorted(after)):
         base = "mapper" if name in LOGICAL else "by-name"
         links[name] = read("readlink", "/dev/block/" + base + "/" + name)
     sizes = capacities(read("cat", "/proc/partitions"), links)
-    conflicts = []
+    conflicts = sorted(missing)
     for name in PHYSICAL:
         size = (folder / (name + ".img")).stat().st_size
         if size != sizes[name]:
             conflicts.append(name)
         print(name, "file", size, "capacity", sizes[name])
     for name, row in after.items():
-        if row.encode() != before[name].encode():
+        if name in before and row.encode() != before[name].encode():
             raise ValueError("descriptor changed for " + name)
         required = extent(row)
         print(name, "payload", row.image_size, "required", required,

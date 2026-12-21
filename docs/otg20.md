@@ -244,7 +244,7 @@ hardware boot, recovery and USB host tests remain outstanding.
 With a single authorized M14 connected over USB, run
 `python3 -B scripts/check_build20_layout.py OUTPUT` under WSL after the
 CSC review. OUTPUT contains the seven development images. The check
-uses the Windows ADB client when available. Exit 2 means a size conflict.
+uses the Windows ADB client when available. Exit 2 means a size conflict or missing direct AVB coverage.
 An exit of 0 establishes size compatibility only.
 
 All seven physical file sizes matched. The four logical descriptors
@@ -262,3 +262,19 @@ MODULE_SIG_FORCE unset. Runtime enforcement and acceptance of the
 unsigned xHCI driver remain unverified. The controller address matched
 the backup device tree. The observed USB role was device, so the host
 path and OTG reboot fix have not been tested.
+
+### First-stage logical mounts
+
+The pinned platform ramdisk in vendor_boot requests AVB on odm,
+system_dlkm and vendor_dlkm. The development parent has an oversized
+odm entry and neither DLKM tree. It has no chain descriptor pointing to
+vbmeta_system. The phone exposes that partition but the ADB shell cannot
+read it. Its presence alone cannot establish coverage.
+
+All four LP table copies in the supplied super image agreed after checksum
+checks. Each of six EROFS filesystems occupies its full logical extent.
+None ends with an AVB footer. The two DLKM images match the saved backup
+byte for byte. This comparison does not measure live partition contents.
+A compatible signed ROM build must provide the missing verification data
+and sufficient space for the verified filesystems. Preserve the mount
+checks and obtain the complete matching image set from the ROM builder.

@@ -16,6 +16,34 @@ from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_export
 
 
 class Build20Layout(unittest.TestCase):
+    def test_extra_tree_coverage_comes_from_parent(self):
+        from types import SimpleNamespace
+        from check_build20_layout import LOGICAL, trees
+        class Tree:
+            def __init__(self, name):
+                self.partition_name = name
+        tool = SimpleNamespace(AvbHashtreeDescriptor=Tree)
+        rows = [Tree(name) for name in LOGICAL + ("system_dlkm",)]
+        with patch("check_build20_layout.parse", return_value=(None, None, rows, None)):
+            required = {"system_dlkm", "vendor_dlkm"}
+            actual = trees(tool, None, required.union(LOGICAL))
+            self.assertEqual(required - actual.keys(), {"vendor_dlkm"})
+            rows.append(Tree("system_dlkm"))
+            with self.assertRaises(ValueError):
+                trees(tool, None, required.union(LOGICAL))
+
+    def test_first_stage_avb_flags(self):
+        from check_build20_layout import avb_mounts
+        rows = """odm /odm erofs ro wait,avb,logical,first_stage_mount
+vendor_dlkm /vendor_dlkm erofs ro logical,first_stage_mount,avb=vbmeta_system
+system /system erofs ro wait,logical,first_stage_mount # avb
+boot /boot emmc defaults first_stage_mount,avb=boot
+# product /product erofs ro wait,avb,logical,first_stage_mount"""
+        self.assertEqual(avb_mounts(rows), {"odm", "vendor_dlkm"})
+        for invalid in ("", "odm /odm erofs", "system /system erofs ro logical"):
+            with self.assertRaises(ValueError):
+                avb_mounts(invalid)
+
     def test_map_by_name_and_convert_kib(self):
         from check_build20_layout import capacities
         self.assertEqual(capacities("254 5 386112 dm-5", {"vendor": "/dev/block/dm-5"}),

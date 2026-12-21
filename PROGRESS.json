@@ -973,6 +973,25 @@
       "pinned_source_gki_export_names": 0,
       "runtime_signing_policy_verified": false,
       "host_tests_passed": 73
+    },
+    "first_stage_avb_review": {
+      "lp_table_copies_matching": 4,
+      "erofs_partitions_at_capacity": 6,
+      "avb_footers_found": 0,
+      "dlkm_backups_match_rom": true,
+      "first_stage_logical_avb_requests": [
+        "odm",
+        "system_dlkm",
+        "vendor_dlkm"
+      ],
+      "missing_direct_hashtrees": [
+        "system_dlkm",
+        "vendor_dlkm"
+      ],
+      "vbmeta_system_chained": false,
+      "vbmeta_system_readable_by_shell": false,
+      "host_tests_passed": 75,
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {
