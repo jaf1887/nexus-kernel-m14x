@@ -779,6 +779,12 @@
     "build20_static_pairing": true,
     "runtime_verified": false,
     "upstream_in_place_update": false,
-    "kernel_included": false
+    "kernel_included": false,
+    "public_prerelease": 491512930,
+    "tag": "nexus-manager-35307-v2-preview",
+    "source_commit": "d6d728d224293ba9b485975730c98e901dbd407e",
+    "github_asset_hashes_verified": 6,
+    "previous_upstream_apks_retired": 2,
+    "daily_project24_schedule_verified": true
   }
 }
