@@ -1227,6 +1227,19 @@
       "encryption_verified": false,
       "device_modified": false,
       "release_approved": false
+    },
+    "pair_recovery_model": {
+      "build": 21,
+      "transport_digest_matches_windows_and_wsl": true,
+      "clean_pair_matches": 1,
+      "interrupted_copies_restored_in_memory": 10,
+      "corrupt_readbacks_restored_in_memory": 2,
+      "failed_restores_detected": 2,
+      "host_tests_passed": 90,
+      "installer_executed": false,
+      "physical_rollback_verified": false,
+      "hardware_writes": false,
+      "flash_approved": false
     }
   }
 }

@@ -75,3 +75,22 @@ Keep the current Manager installed. A destructive migration could remove
 authorization data and leave no working Manager. Before any migration,
 verify recovery of the installed APK, authorization state and original kernel
 together, and separately approve the procedure. Runtime tests remain pending.
+
+## Offline recovery rehearsal
+
+Run `python3 -B scripts/check_pair_recovery.py VENDOR_BOOT` with the signed
+CSC review vendor image and the private kf-current and Build 21 inputs.
+The script checks the eight backup hashes and the pinned transport ZIP,
+then works only on in-memory copies. Unix ZIP metadata makes the same
+review archive reproducible under Windows and WSL.
+
+One clean copy matched both candidate digests. Interruptions at zero bytes,
+4 KiB, halfway, before the footer and after the last byte of either copy
+all returned to the original pair in memory. Both corrupt readbacks also
+returned to the original pair. Both simulated restore failures required
+independent recovery. Never treat a partial restore as safe to reboot.
+
+This assumes that recovery can run independently and read intact backups.
+It does not test storage durability, a device installer, startup after power
+loss, the installed parent signature, or the ability to enter recovery.
+A transport ZIP with no installer cannot qualify for alpha.

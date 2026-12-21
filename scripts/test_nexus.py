@@ -15,6 +15,37 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class PairRecovery(unittest.TestCase):
+    def test_rollback(self):
+        from check_pair_recovery import simulate
+        from check_signed_pair import encode
+        old = {"boot": b"old", "vendor_boot": b"init"}
+        new = {"boot": b"new", "vendor_boot": b"test"}
+        before = {k: sha(v) for k, v in old.items()}
+        after = {k: sha(v) for k, v in new.items()}
+        with zipfile.ZipFile(io.BytesIO(encode(new))) as z:
+            self.assertTrue(all(i.create_system == 3 for i in z.infolist()))
+        args = old, new, before, after
+        self.assertEqual(simulate(*args), "candidate matched")
+        for name in new:
+            for offset in range(len(new[name])+1):
+                self.assertEqual(simulate(*args, cut=(name, offset)), "original matched")
+            self.assertEqual(simulate(*args, corrupt=name), "original matched")
+            self.assertEqual(simulate(*args, corrupt="vendor_boot", restore_fault=name),
+                             "recovery required")
+
+    def test_reject_invalid_inputs(self):
+        from check_pair_recovery import simulate
+        pair = {"boot": b"abc", "vendor_boot": b"def"}
+        hashes = {k: sha(v) for k, v in pair.items()}
+        for bad in ({"boot": b"abc"}, pair | {"dtbo": b"x"}, pair | {"boot": b"abd"},
+                    pair | {"vendor_boot": b""}):
+            with self.assertRaises(ValueError):
+                simulate(pair, bad, hashes, hashes)
+        with self.assertRaises(ValueError):
+            simulate(pair, pair, hashes | {"boot": "bad"}, hashes)
+
+
 class NexusRebuild(unittest.TestCase):
     def test_independent_reproduction(self):
         from check_reproduction import compare

@@ -32,6 +32,7 @@ def encode(images):
     with ZipFile(stream, "w") as z:
         for name, data in [("DO-NOT-FLASH.txt", NOTICE)] + [(k + ".img", images[k]) for k in NAMES]:
             info = ZipInfo(name)
+            info.create_system = 3  # Unix metadata on every host, including Windows.
             info.external_attr = 0o100644 << 16
             z.writestr(info, data, compress_type=ZIP_DEFLATED)
     return stream.getvalue()
