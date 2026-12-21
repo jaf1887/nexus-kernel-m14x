@@ -284,9 +284,17 @@
     "auto_merge": false,
     "recheck": {
       "local_review_active": true,
-      "legacy_compares": "r2 vs Run129",
+      "legacy_compares": "r3 vs Run132",
       "current_review": "r3 vs Run132",
-      "source_and_archive_unchanged": true
+      "source_and_archive_unchanged": true,
+      "workflow_commit": "fc9db74998470f3e45119891e04de6c6bdea2d7e",
+      "workflow_active": true,
+      "previous_scheduled_failure": 50838449624,
+      "corrected_push_success": 50890247839,
+      "corrected_schedule_run_verified": false,
+      "project24_module_layout": "0xb2f05a4c",
+      "nexus_module_layout": "0x222dd63",
+      "upstream_direct_module_compatible": false
     },
     "nexus_assets": {
       "Nexus-M14x-DZI1-5.15.211-BakaSU-35307-development.zip": "sha256:0a521de9b4e310e9f0129206ffe5c54df7c611c9ed8d1f29d7c85e3893e361e6",
@@ -1009,6 +1017,7 @@
     "source_commit": "d6d728d224293ba9b485975730c98e901dbd407e",
     "github_asset_hashes_verified": 6,
     "previous_upstream_apks_retired": 2,
-    "daily_project24_schedule_verified": true
+    "daily_project24_schedule_verified": true,
+    "public_apk_digests_rechecked": 5
   }
 }
