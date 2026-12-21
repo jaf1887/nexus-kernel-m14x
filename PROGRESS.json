@@ -793,6 +793,32 @@
       ],
       "signed": false,
       "installation_approved": false
+    },
+    "avb_signing_trial": {
+      "tool": "android-15.0.0_r1",
+      "ephemeral_signatures_verified": 2,
+      "pair_hashes_verified": 2,
+      "device_trust_verified": false,
+      "full_chain_verified": false,
+      "flash_approved": false
+    },
+    "arm64_smoke": {
+      "staged_image": true,
+      "qemu_machine": "virt",
+      "cpu": "cortex-a72",
+      "synthetic_pid1": true,
+      "android_boot_verified": false,
+      "m14x_boot_verified": false,
+      "host_tests": 65,
+      "android_qemu_cpu": "max",
+      "android_first_stage_started": true,
+      "init_aborted_on_both": true,
+      "loaded_module_messages_each": 3,
+      "btf_mismatch_on_both": true,
+      "build20_module_signature_warnings": 1,
+      "build20_symbol_version_messages": 0,
+      "project24_symbol_version_messages": 179,
+      "flash_approved": false
     }
   },
   "nexus_manager_35307_v2": {

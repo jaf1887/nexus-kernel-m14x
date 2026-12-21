@@ -15,6 +15,55 @@ from verify_artifact import checksums
 from verify_build7 import linked, symvers, sha, REFERENCE, compare, image_exports, inventory, module
 
 
+class BootReadiness(unittest.TestCase):
+    def test_guest_requires_matching_kernel_and_ordered_userspace(self):
+        from boot_smoke import check_console, MARKER
+        banner = b"Linux version 5.15.211-android13-8@jaf1887 mock"
+        init = b"Run /init as init process"
+        good = banner + init + MARKER
+        check_console(good)
+        for bad in (banner, init + MARKER, banner + MARKER + init, banner + init,
+                    good + b"Kernel panic", good + b"Oops:", b"BUG:" + good):
+            with self.assertRaises(ValueError):
+                check_console(bad)
+
+    def test_android_progress_is_not_boot_success(self):
+        from boot_smoke import android_report
+        log = (b"init first stage started! init: Loaded kernel module "
+               b"module verification failed Kernel panic - not syncing: "
+               b"Attempted to kill init! exitcode=0x00000600")
+        result = android_report(log)
+        self.assertTrue(result["first_stage_started"])
+        self.assertTrue(result["init_aborted"])
+        self.assertTrue(result["panic"])
+        self.assertEqual(result["module_load_messages"], 1)
+        self.assertEqual(result["module_signature_warnings"], 1)
+        self.assertFalse(result["android_boot_verified"])
+        self.assertFalse(android_report(b"")["android_boot_verified"])
+
+    def test_pair_requires_both_exact_payloads(self):
+        from verify_otg20_signing import check_report
+        pair = {"boot": ("boot.img", 100), "vendor_boot": ("vendor_boot.img", 90)}
+        lines = [f"{n}: Successfully verified sha256 hash of {path} for image of {length} bytes"
+                 for n, (path, length) in pair.items()]
+        good = "\n".join(lines)
+        check_report(good, pair)
+        for bad in (lines[0], good + "\n" + lines[0], good.replace("90 bytes", "89 bytes"),
+                    good.replace("vendor_boot.img", "other.img")):
+            with self.assertRaises(ValueError):
+                check_report(bad, pair)
+
+    def test_signing_rehearsal_requires_enabled_verification(self):
+        from verify_otg20_signing import check_metadata
+        good = ("Algorithm: SHA256_RSA4096\nFlags: 0\nPartition Name: boot\n"
+                "Flags: 0\nDigest: " + "a" * 64)
+        check_metadata(good, ["boot"])
+        for bad in (good.replace("Flags: 0", "Flags: 3", 1), good[:-1],
+                    good.replace("boot", "other"), good.replace("SHA256_RSA4096", "NONE")):
+            with self.assertRaises(ValueError):
+                check_metadata(bad, ["boot"])
+
+
 class SigningInputs(unittest.TestCase):
     def test_kernel_delta(self):
         from assemble_otg20 import PAGE, verify_delta

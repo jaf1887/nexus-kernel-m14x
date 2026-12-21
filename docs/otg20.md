@@ -138,3 +138,41 @@ from the phone's Samsung Download Mode status screen. Do not change lock
 settings or share identifiers. These lines address device policy. They
 cannot fix mismatched image digests, establish the current signing chain,
 or validate recovery. A confirmed unlock alone does not approve Build 20.
+
+## Offline signing and virtual boot results
+
+The Android 15 r1 [avbtool](https://android.googlesource.com/platform/external/avb/+/refs/tags/android-15.0.0_r1/avbtool.py)
+belongs at work-audit/boot-tools/avbtool.py. Run
+`python3 -B scripts/verify_otg20_signing.py` in WSL. It signs disposable
+copies, checks each partition against the temporary public key, then
+verifies both payload hashes together. Both passed. No production key is
+used. The temporary fixture covers two images only and is deleted with the
+test key. It cannot stand in for the phone's full verified boot chain.
+
+The virtual test uses Ubuntu Jammy QEMU 6.2 TCG and its shared libraries
+under work-audit/arm64-smoke, AArch64 GNU binutils and setpriv. Run from
+the D-drive checkout under WSL as a user able to drop to nobody. There is
+no network, storage device, phone passthrough or persistent guest disk.
+Only private local signing inputs and the verified backup are read.
+
+~~~sh
+python3 -B scripts/boot_smoke.py --mode minimal
+python3 -B scripts/boot_smoke.py --mode android
+python3 -B scripts/boot_smoke.py --mode reference
+~~~
+
+The minimal guest reached a synthetic PID 1 and printed its marker with
+no detected kernel warnings. It runs on a Cortex-A72 model. Samsung init
+on that CPU model stopped with SIGILL, so the Android comparisons both
+use the QEMU max CPU model. The two diagnostic modes return 2, including
+when init starts, because this environment cannot verify a complete boot.
+
+Both Build 20 and the current Project 24 backup reached Android first-stage
+init with their respective vendor fragments and the backed-up init_boot
+ramdisk. Both printed three module load messages, a BTF mismatch and an
+init abort followed by a panic. Build 20 reported an exynos_chipid_v2
+module signature warning and no version disagreements before the stop.
+The reference emitted 179 symbol-version messages. These counts only cover
+early startup. The guest lacks the Samsung hardware and Android storage
+layout. The cause of the abort on this virtual board remains unresolved.
+Neither run verified xHCI loading, Android completion, OTG or recovery.
